@@ -1,0 +1,23 @@
+partdown 3
+part "Écran OLED 1,3 pouce" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1f4e8c"
+  mass 9 g
+  bought
+  designation "Écran OLED 1,3 pouce I2C SH1106 128x64"
+  // rough: cotes courantes de ce module, à mesurer
+  param larg = 35.4 mm in 33..38 mm "Largeur"
+  param haut = 33.5 mm in 30..36 mm "Hauteur"
+  // Vitre en haut, circuit dessous, z = 0 au dos du circuit
+  sketch plan on xy { pcb = rect(larg, haut, corner: 1 mm) - repeat(circle(d: 3 mm), at: grid(center: [0, 0], count: [2, 2], step: [larg - 5 mm, haut - 5 mm])) }
+  pcb = extrude(plan, 1.6 mm)
+  sketch vitre_plan on xy(1.6 mm) { v = rect(larg - 1 mm, 22 mm) }
+  vitre = extrude(vitre_plan, 1.5 mm)
+  sketch broches_plan on xy { b = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [-3.81 mm, haut / 2 - 2 mm], to: [3.81 mm, haut / 2 - 2 mm], count: 4)) }
+  broches = extrude(broches_plan, 8.5 mm, down: true)
+  sketch embase_plan on xy { b = rect(10.2 mm, 2.5 mm, center: [0, haut / 2 - 2 mm]) }
+  embase = extrude(embase_plan, 2.5 mm, down: true)
+  color vitre "#10141a"
+  color embase "#1c1c1c"
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

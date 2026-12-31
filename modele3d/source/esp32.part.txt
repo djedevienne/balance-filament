@@ -1,0 +1,29 @@
+partdown 3
+part "ESP32 30 broches" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#24272b"
+  mass 11 g
+  bought
+  designation "ESP32 DevKit WROOM-32D 30 broches USB-C"
+  // rough: cotes courantes de cette carte, à mesurer
+  param larg = 28.5 mm in 25..31 mm "Largeur"
+  param long = 52 mm in 48..58 mm "Longueur"
+  // z = 0 côté composants, broches vers le haut, USB vers +y
+  sketch plan on xy { pcb = rect(larg, long, center: [0, -long / 2], corner: 1 mm) - repeat(circle(d: 3 mm), at: grid(center: [0, -long / 2], count: [2, 2], step: [larg - 5 mm, long - 5 mm])) }
+  pcb = extrude(plan, 1.6 mm)
+  sketch module_plan on xy { m = rect(18 mm, 25.5 mm, center: [0, -long + 13.5 mm]) }
+  module = extrude(module_plan, 3.1 mm, down: true)
+  sketch usb_plan on xz { u = rect(9 mm, 3.2 mm, center: [0, -1.6 mm], corner: 1.2 mm) }
+  usb = extrude(usb_plan, 8 mm, from: -1 mm)
+  let rang = formula(sx, is: repeat(rect(0.64 mm, 0.64 mm), at: row(from: [sx * 12.7 mm, -8.2 mm], to: [sx * 12.7 mm, -43.76 mm], count: 15)))
+  sketch broches_plan on xy(1.6 mm) {
+    a = rang(1)
+    b = rang(-1)
+  }
+  broches = extrude(broches_plan, 8.5 mm)
+  sketch embase_plan on xy(1.6 mm) { e = rect(2.5 mm, 38.1 mm, center: [12.7 mm, -25.98 mm]) + rect(2.5 mm, 38.1 mm, center: [-12.7 mm, -25.98 mm]) }
+  embase = extrude(embase_plan, 2.5 mm)
+  color module "#c4c7ca"
+  color usb "#c4c7ca"
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

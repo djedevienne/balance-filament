@@ -1,0 +1,26 @@
+partdown 3
+part "Cellule de charge 5 kg" {
+  material "6061-T6"
+  color "#c9ccd0"
+  bought
+  designation "Cellule de charge 5 kg {long:mm} x {cote:mm} x {cote:mm}, filetages M4 et M5"
+
+  param long = 80 mm in 70..90 mm "Longueur de la barre"
+  param cote = 12.7 mm in 10..16 mm "Côté de la barre"
+  // rough: entraxes et filetages habituels de ces barres, à mesurer à la réception
+  param bord = 5 mm in 3..10 mm "Bout au premier trou"
+  param entraxe_libre = 15 mm in 8..20 mm "Entraxe côté flèche (M4)"
+  param entraxe_fixe = 15 mm in 8..20 mm "Entraxe côté fil (M5)"
+
+  // La barre est centrée en x, posée sur z = 0
+  sketch plan on xy { barre = rect(long, cote) }
+  barre = extrude(plan, cote)
+  // La lunette creusée au milieu, qui fléchit sous le poids
+  sketch lunette_plan on xz { lunette = slot(from: [-7 mm, cote / 2], to: [7 mm, cote / 2], width: 9 mm) }
+  lunette = cut(lunette_plan)
+  // Bout libre, côté flèche
+  trous_libres = hole(barre.top, at: [[long / 2 - bord, 0], [long / 2 - bord - entraxe_libre, 0]], thread: "M4")
+  // Bout fixe, côté fil
+  trous_fixes = hole(barre.bottom, at: [[-long / 2 + bord, 0], [-long / 2 + bord + entraxe_fixe, 0]], thread: "M5")
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

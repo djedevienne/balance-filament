@@ -1,0 +1,43 @@
+partdown 3
+part "Couvercle" {
+  material "PETG"
+  color "#80868c"
+  made by print(walls: 4, infill: 30)
+  or made by print(walls: 4, infill: 30), material "PLA"
+  or made by print(process: "SLS"), material "PA12"
+  use base = part("base.part")
+
+  param ep = 3 mm in 2.4..4 mm "Épaisseur"
+  // rough: carte PN532 de 42 x 40 mm d'après l'annonce, à mesurer
+  param pn_larg = 42 mm in 38..46 mm "Largeur du PN532"
+  param pn_haut = 40 mm in 36..60 mm "Profondeur du PN532"
+  param pn_y = -58 mm in -62..-54 mm "Position du PN532"
+  let pcb = 1.6 mm
+
+  // La plaque entre sans forcer dans le haut de la base, z = 0 est son dessous
+  sketch plan on xy { plaque = rect(base.larg - 2 * base.paroi - 0.8 mm, 173.8 mm, center: [0, 1.7 mm], corner: [3 mm, 3 mm, 10.6 mm, 10.6 mm]) }
+  plaque = extrude(plan, ep)
+  // Aminci au-dessus de l'antenne pour mieux lire l'étiquette
+  sketch antenne_plan on plaque.bottom { a = rect(pn_larg + 0.6 mm, pn_haut + 2 mm, center: [0, -pn_y], corner: 2 mm) }
+  antenne = cut(antenne_plan, depth: 2 mm)
+  // Le bras du plateau traverse sans toucher
+  sketch ouverture_plan on plaque.top { o = rect(34 mm, 79 mm, center: [0, 6.5 mm], corner: 5 mm) }
+  ouverture = cut(ouverture_plan)
+  // Les appuis du lecteur : la carte s'arrête sur deux bords, à 1,5 mm sous la peau
+  sketch pn_bas_p on xy(2.2 mm) { m = repeat(rect(2.6 mm, 12 mm), at: [[pn_larg / 2 - 0.7 mm, pn_y], [-pn_larg / 2 + 0.7 mm, pn_y]]) }
+  pn_bas = extrude(pn_bas_p, 1.7 mm, down: true)
+  sketch pn_bord_p on xy(0.5 mm) { m = rect(pn_larg + 18 mm, 12 mm, center: [0, pn_y]) - rect(pn_larg + 0.4 mm, 20 mm, center: [0, pn_y]) }
+  pn_bord = extrude(pn_bord_p, 1.4 mm, down: true)
+
+  // Les vis de butée dépassent librement
+  passages = hole(plaque.top, at: [[base.butee, base.butee], [-base.butee, base.butee], [-base.butee, -base.butee], [base.butee, -base.butee]], d: 4.2 mm)
+  vis_coins = hole(plaque.top, at: [[base.larg / 2 - 11 mm, 81 mm], [-base.larg / 2 + 11 mm, 81 mm], [-base.larg / 2 + 11 mm, -76 mm], [base.larg / 2 - 11 mm, -76 mm]], d: 3.4 mm, countersink_d: 6.6 mm)
+  vis_pn = hole(plaque.top, at: [[-pn_larg / 2 - 5 mm, pn_y], [pn_larg / 2 + 5 mm, pn_y]], d: 3.4 mm, countersink_d: 6.6 mm)
+
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tetes_coins = axis(vis_coins, at: plaque.top)
+  frame tetes_pn = axis(vis_pn, at: plaque.top)
+  frame print_bed = place(plaque.top, at: [0, 0])
+  frame pose_lecteur = place(origin: [0, pn_y, 0.5 mm - pcb], z: [0, 0, 1], x: [1, 0, 0])
+  frame pose_bar = place(origin: [0, pn_y, 0.5 mm - pcb], z: [0, 0, -1], x: [1, 0, 0])
+}

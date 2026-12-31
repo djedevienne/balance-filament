@@ -1,0 +1,23 @@
+partdown 3
+part "Module HX711" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1f7a4d"
+  mass 3 g
+  bought
+  designation "Module HX711 20 x 33 mm"
+  param larg = 20 mm in 15..25 mm "Largeur"
+  param long = 33 mm in 28..38 mm "Longueur"
+  sketch plan on xy { pcb = rect(larg, long, corner: 0.5 mm) }
+  pcb = extrude(plan, 1.6 mm)
+  sketch puce_plan on xy(1.6 mm) { p = rect(4 mm, 10 mm) + repeat(rect(1.6 mm, 0.8 mm), at: [[5 mm, 4 mm], [5 mm, 0], [-5 mm, 3 mm]]) }
+  puce = extrude(puce_plan, 1.5 mm)
+  sketch broches_plan on xy(1.6 mm) {
+    b = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [-3.81 mm, -14.5 mm], to: [3.81 mm, -14.5 mm], count: 4))
+  }
+  broches = extrude(broches_plan, 8.5 mm)
+  sketch embase_plan on xy(1.6 mm) { e = rect(10.2 mm, 2.5 mm, center: [0, -14.5 mm]) }
+  embase = extrude(embase_plan, 2.5 mm)
+  color puce "#1c1c1c"
+  color embase "#1c1c1c"
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

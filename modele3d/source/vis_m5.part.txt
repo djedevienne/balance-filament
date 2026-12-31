@@ -1,0 +1,13 @@
+partdown 3
+part "Vis M5 cylindrique" {
+  material "1018 steel"
+  color "#b8bcc2"
+  bought
+  designation "ISO 4762 M5 x {long:mm}"
+  param long = 16 mm in 12..25 mm "Longueur"
+  sketch demi on xz { v = polygon([[0, 5 mm], [0, -long], [2 mm, -long], [2.5 mm, -long + 0.5 mm], [2.5 mm, 0], [4.25 mm, 0], [4.25 mm, 4.5 mm], [3.75 mm, 5 mm]]) }
+  vis = revolve(demi, axis: y)
+  sketch six_plan on xy(5 mm) { s = ngon(6, across: 4 mm) }
+  six = cut(six_plan, depth: 2.5 mm)
+  frame tete = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

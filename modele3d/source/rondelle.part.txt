@@ -1,0 +1,13 @@
+partdown 3
+part "Rondelle" {
+  material "1018 steel"
+  color "#c9ccd0"
+  bought
+  designation "Rondelle plate {trou:mm} x {ext:mm} x {ep:mm}"
+  param trou = 4.3 mm in 3..6 mm "Trou"
+  param ext = 12 mm in 8..16 mm "Diamètre"
+  param ep = 1 mm in 0.5..2 mm "Épaisseur"
+  sketch plan on xy { r = circle(d: ext) - circle(d: trou) }
+  rondelle = extrude(plan, ep)
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

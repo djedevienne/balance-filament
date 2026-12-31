@@ -1,0 +1,10 @@
+partdown 3
+part "Écrou M3" {
+  material "1018 steel"
+  color "#b8bcc2"
+  bought
+  designation "ISO 4032 M3"
+  sketch plan on xy { e = ngon(6, across: 5.5 mm) - circle(d: 3 mm) }
+  ecrou = extrude(plan, 2.4 mm)
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,28 @@
+partdown 3
+part "Bras du plateau" {
+  material "PLA"
+  color "#e9e2d0"
+  made by print(walls: 6, infill: 60)
+  or made by print(walls: 6, infill: 60), material "PETG"
+  or made by machine, material "6061-T6"
+  use capteur = part("capteur.part")
+
+  param haut = 11.8 mm in 8..16 mm "Hauteur"
+  param larg = 26 mm in 20..30 mm "Largeur"
+  param avance = 29 mm in 26..30 mm "Longueur vers l'avant"
+  // why: ce jeu laisse la barre fléchir, elle ne doit toucher que son bout libre
+  param jeu_barre = 1.8 mm in 1.2..3 mm "Jeu au-dessus de la barre"
+  // Le bras raidit le plateau d'une fente à l'autre
+  sketch plan on xy { c = rect(42 mm + avance, larg, center: [(42 mm - avance) / 2, 0], corner: 4 mm) }
+  bloc = extrude(plan, haut)
+  sketch jeu_plan on xz { j = rect(60 mm, 2 * jeu_barre, center: [-15 mm, 0]) }
+  degagement = cut(jeu_plan)
+  trous = hole(bloc.top, at: [[capteur.long / 2 - capteur.bord, 0], [capteur.long / 2 - capteur.bord - capteur.entraxe_libre, 0]], d: 4.5 mm)
+  // Une vis M3 plaque l'avant du bras contre le plateau
+  trou_avant = hole(bloc.top, at: [-24 mm, 0], d: 3.4 mm)
+  sketch ecrou_p on xy(jeu_barre + 2.6 mm) { e = move(ngon(6, across: 5.7 mm), by: [-24 mm, 0]) }
+  ecrou_avant = cut(ecrou_p, depth: 5 mm)
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame ecrou_f = place(origin: [-24 mm, 0, jeu_barre + 0.2 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(bloc.top, at: [0, 0])
+}

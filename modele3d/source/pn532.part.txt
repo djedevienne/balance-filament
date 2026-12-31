@@ -1,0 +1,26 @@
+partdown 3
+part "Lecteur NFC PN532" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#b3261e"
+  mass 10 g
+  bought
+  designation "Module NFC PN532 V3, 42 x 40 mm"
+  // rough: seules les cotes hors tout de l'annonce sont connues
+  param larg = 42 mm in 38..46 mm "Largeur"
+  param haut = 40 mm in 36..60 mm "Profondeur"
+  sketch plan on xy { pcb = rect(larg, haut, corner: 2 mm) - repeat(circle(d: 3 mm), at: grid(center: [0, 0], count: [2, 2], step: [larg - 6 mm, haut - 6 mm])) }
+  pcb = extrude(plan, 1.6 mm)
+  sketch puces_plan on xy {
+    puce = rect(7 mm, 7 mm, center: [0, -10 mm])
+    commutateur = rect(7 mm, 6 mm, center: [-12 mm, 12 mm])
+    petits = repeat(rect(2.4 mm, 1.4 mm), at: [[8 mm, -9 mm], [8 mm, -12 mm], [-8 mm, -9 mm], [6 mm, 10 mm], [10 mm, 10 mm]])
+  }
+  puces = extrude(puces_plan, 1.8 mm, down: true)
+  sketch embase_plan on xy { e = rect(2.5 mm, 10.2 mm, center: [larg / 2 - 2.5 mm, 13 mm]) }
+  embase = extrude(embase_plan, 2.5 mm, down: true)
+  sketch broches_plan on xy { b = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [larg / 2 - 2.5 mm, 9.19 mm], to: [larg / 2 - 2.5 mm, 16.81 mm], count: 4)) }
+  broches = extrude(broches_plan, 8.5 mm, down: true)
+  color puces "#1c1c1c"
+  color embase "#1c1c1c"
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

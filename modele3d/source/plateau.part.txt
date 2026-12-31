@@ -1,0 +1,56 @@
+partdown 3
+part "Plateau" {
+  material "PLA"
+  color "#e9e2d0"
+  made by print(walls: 5, infill: 40)
+  or made by print(walls: 5, infill: 40), material "PETG"
+  or made by print(process: "SLS"), material "PA12"
+  use capteur = part("capteur.part")
+
+  param diam = 180 mm in 170..190 mm "Diamètre"
+  param ep = 8 mm in 7..11 mm "Épaisseur"
+  // rough: les bobines font 52 à 78 mm de large selon la marque, à vérifier sur les siennes
+  param fente_int = 21 mm in 18..30 mm "Bord intérieur des fentes"
+  param fente_ext = 40 mm in 32..46 mm "Bord extérieur des fentes"
+  param fente_long = 68 mm in 50..74 mm "Longueur des fentes"
+  param bobine_d = 200 mm in 180..205 mm "Diamètre de la bobine"
+  // La bobine descend jusqu'à toucher les deux bouts des fentes
+  let axe_z = ep + sqrt(bobine_d * bobine_d / 4 - fente_long * fente_long / 4)
+
+  sketch plan on xy { d = circle(d: diam) }
+  disque = extrude(plan, ep)
+  dessous = chamfer(edges(disque.bottom, disque.sides), 2 mm)
+  dessus = fillet(edges(disque.top, disque.sides), 1.5 mm)
+  // why: choix de l'utilisateur, les deux flasques de la bobine debout se logent dans ces fentes
+  let milieu = (fente_int + fente_ext) / 2
+  sketch fentes_plan on disque.top { f = repeat(rect(fente_ext - fente_int, fente_long, corner: 5 mm), at: [[milieu, 0], [-milieu, 0]]) }
+  fentes = cut(fentes_plan)
+  // La cuvette laisse passer le filament d'une bobine pleine
+  sketch cuvette_plan on yz { c = circle(r: bobine_d / 2 - 2 mm, center: [0, axe_z]) }
+  cuvette = cut(cuvette_plan, depth: 2 * fente_int + 2 mm, both: true)
+  // Les bords adoucis guident les flasques
+  fentes_bord = chamfer(edges(fentes.walls, disque.top), 1 mm)
+  // Les vis M4 descendent dans la barre, têtes noyées sur rondelles larges
+  let vis = [[0, capteur.long / 2 - capteur.bord], [0, capteur.long / 2 - capteur.bord - capteur.entraxe_libre]]
+  trous = hole(disque.bottom, at: [[0, -capteur.long / 2 + capteur.bord], [0, -capteur.long / 2 + capteur.bord + capteur.entraxe_libre]], d: 4.5 mm)
+  sketch rondelles_plan on xy(ep + 2 mm) { r = repeat(circle(d: 13 mm), at: vis) }
+  rondelles = cut(rondelles_plan, depth: ep + 2 mm - 2.8 mm)
+  // La vis M3 avant, tête noyée dans la cuvette
+  frame tete_avant = place(origin: [0, -24 mm, 6.4 mm], z: [0, 0, 1], x: [1, 0, 0])
+  trou_avant = hole(tete_avant, at: [0, 0], d: 3.4 mm)
+  sketch cone_a on tete_avant { c = circle(d: 6.6 mm) }
+  sketch cone_b on xy(4.8 mm) { c = circle(d: 3.4 mm, center: [0, -24 mm]) }
+  cone = cut(loft: [cone_a, cone_b])
+  sketch lamage_plan on xy(ep + 1 mm) { c = circle(d: 6.6 mm, center: [0, -24 mm]) }
+  lamage = cut(lamage_plan, depth: ep + 1 mm - 6.4 mm)
+  // Le repère montre où placer l'étiquette, à l'avant au-dessus du lecteur
+  sketch repere_plan on xy(ep) {
+    anneau = circle(d: 30 mm, center: [0, -58 mm]) - circle(d: 27.6 mm, center: [0, -58 mm])
+    mot = text("NFC", height: 6 mm, font: bold, at: [0, -61 mm], align: center)
+  }
+  repere = cut(repere_plan, depth: 0.6 mm)
+
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame vis_f = axis(trous, at: rondelles.floor)
+  frame print_bed = place(disque.bottom, at: [0, 0])
+}
