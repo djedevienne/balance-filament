@@ -62,22 +62,20 @@ part "Base" {
   sketch ecrous_plan on xy(33.4 mm) { fentes = spin(rect(5.7 mm, 11.2 mm, center: [butee, butee - 2.4 mm]), count: 4) }
   ecrous_butee = cut(ecrous_plan, depth: 2.8 mm)
 
-  // Les poteaux du couvercle, dans les quatre coins
+  // Les poteaux du couvercle, dans les quatre coins, vissés par-dessous pour ne rien voir dessus
+  let joint_couv = haut - paroi - 12 mm
   let coins_vis = [[larg / 2 - 11 mm, arriere - 11 mm], [-larg / 2 + 11 mm, arriere - 11 mm], [-larg / 2 + 11 mm, -76 mm], [larg / 2 - 11 mm, -76 mm]]
   sketch poteaux_plan on xy(paroi - 0.5 mm) {
     p = repeat(circle(d: 12 mm), at: coins_vis)
     ailes = rect(8.5 mm, 8 mm, center: [larg / 2 - 6.75 mm, arriere - 11 mm]) + rect(8.5 mm, 8 mm, center: [-larg / 2 + 6.75 mm, arriere - 11 mm]) + rect(8.5 mm, 8 mm, center: [-larg / 2 + 6.75 mm, -76 mm]) + rect(8.5 mm, 8 mm, center: [larg / 2 - 6.75 mm, -76 mm])
   }
-  poteaux = extrude(poteaux_plan, haut - 2 * paroi + 0.5 mm)
-  sketch poteaux_trou_plan on xy(haut - paroi) { t = repeat(circle(d: 3.4 mm), at: coins_vis) }
-  poteaux_trou = cut(poteaux_trou_plan, depth: 14 mm)
-  sketch poteaux_ecrou_plan on xy(35 mm) {
-    a = rect(10.7 mm, 5.7 mm, center: [larg / 2 - 11 mm - 1.6 mm, arriere - 11 mm])
-    b = rect(10.7 mm, 5.7 mm, center: [-larg / 2 + 11 mm + 1.6 mm, arriere - 11 mm])
-    c = rect(10.7 mm, 5.7 mm, center: [-larg / 2 + 11 mm + 1.6 mm, -76 mm])
-    d = rect(10.7 mm, 5.7 mm, center: [larg / 2 - 11 mm - 1.6 mm, -76 mm])
-  }
-  poteaux_ecrou = cut(poteaux_ecrou_plan, depth: 2.8 mm)
+  poteaux = extrude(poteaux_plan, joint_couv - 0.2 mm - paroi + 0.5 mm)
+  // Un long lamage amène la tête de la vis M3 près du couvercle
+  let couv_bas = [[larg / 2 - 11 mm, -arriere + 11 mm], [-larg / 2 + 11 mm, -arriere + 11 mm], [-larg / 2 + 11 mm, 76 mm], [larg / 2 - 11 mm, 76 mm]]
+  sketch lam_couv_p on bloc.bottom { t = repeat(circle(d: 7.2 mm), at: couv_bas) }
+  lam_couv = cut(lam_couv_p, depth: joint_couv - 9.6 mm)
+  frame siege_couv = place(origin: [0, 0, joint_couv - 9.6 mm], z: [0, 0, -1], x: [1, 0, 0])
+  vis_couv = hole(siege_couv, at: couv_bas, d: 3.4 mm, countersink_d: 6.6 mm)
 
   // Les appuis du HX711 : la carte se pose sur la marche
   let hx_c = [-70 mm, 0]
@@ -86,22 +84,23 @@ part "Base" {
   sketch hx_haut_p on xy(hx_z) { m = rect(hx_larg + 18 mm, 12 mm, center: hx_c) - rect(hx_larg + 0.4 mm, 20 mm, center: hx_c) }
   hx_haut = extrude(hx_haut_p, pcb - 0.2 mm)
 
-  // Les colonnes du panneau, perpendiculaires à la pente, gardent un écrou chacune
-  frame pente_int = place(origin: [0, avant + panneau * sin(pente), levre - panneau * cos(pente)], z: [0, -sin(pente), cos(pente)], x: [1, 0, 0])
+  // Le panneau de l'écran se visse aussi par-dessous : deux poteaux en haut de la pente, le fond à l'avant
   let fix_x = larg / 2 - 20 mm
-  let fix = [[-fix_x, 7.5 mm], [fix_x, 7.5 mm], [-fix_x, 48 mm], [fix_x, 48 mm]]
-  sketch pan_bas_p on pente_int { c = repeat(circle(d: 12 mm), at: [fix[0], fix[1]]) }
-  pan_bas = extrude(pan_bas_p, 16 mm, down: true)
-  sketch pan_haut_p on pente_int { c = repeat(circle(d: 12 mm), at: [fix[2], fix[3]]) }
-  pan_haut = extrude(pan_haut_p, 35 mm, down: true)
-  pan_pied = cut(below: xy(0))
-  sketch pan_trous_p on pente_int { t = repeat(circle(d: 3.4 mm), at: fix) }
-  pan_trous = cut(pan_trous_p, depth: 10 mm)
-  sketch pan_ecrous_p on place(origin: [0, avant + 7.5 mm * sin(pente), levre - 7.5 mm * cos(pente)], z: [0, -sin(pente), cos(pente)], x: [1, 0, 0]) {
-    g = repeat(rect(11.4 mm, 5.7 mm, center: [2.2 mm, 0]), at: [fix[0], fix[2]])
-    d = repeat(rect(11.4 mm, 5.7 mm, center: [-2.2 mm, 0]), at: [fix[1], fix[3]])
-  }
-  pan_ecrous = cut(pan_ecrous_p, depth: 2.8 mm)
+  let fix_haut = -100 mm
+  let fix_bas = avant + 11 mm
+  let joint_pan = 20 mm
+  sketch pan_poteaux_p on xy(paroi - 0.5 mm) { p = repeat(circle(d: 12 mm), at: [[-fix_x, fix_haut], [fix_x, fix_haut]]) }
+  pan_poteaux = extrude(pan_poteaux_p, joint_pan - 0.2 mm - paroi + 0.5 mm)
+  sketch lam_pan_p on bloc.bottom { t = repeat(circle(d: 7.2 mm), at: [[-fix_x, -fix_haut], [fix_x, -fix_haut]]) }
+  lam_pan = cut(lam_pan_p, depth: joint_pan - 9.6 mm)
+  frame siege_pan = place(origin: [0, 0, joint_pan - 9.6 mm], z: [0, 0, -1], x: [1, 0, 0])
+  vis_pan_haut = hole(siege_pan, at: [[-fix_x, -fix_haut], [fix_x, -fix_haut]], d: 3.4 mm, countersink_d: 6.6 mm)
+  vis_pan_bas = hole(bloc.bottom, at: [[-fix_x, -fix_bas], [fix_x, -fix_bas]], d: 3.4 mm, countersink_d: 6.6 mm)
+
+  // Deux trous laissent passer la clé qui serre le plateau sur son bras
+  let plat_x = 11.5 mm
+  let plat_y = 24 mm
+  acces_plateau = hole(bloc.bottom, at: [[-plat_x, -plat_y], [plat_x, -plat_y]], d: 7.6 mm)
 
   // La prise USB-C ronde traverse le dos, à côté de la barre et du bras
   let prise_x = 30 mm
@@ -118,6 +117,9 @@ part "Base" {
   frame sur_poteaux = place(origin: [0, 0, haut - paroi], z: [0, 0, 1], x: [1, 0, 0])
   frame butees_f = spin(place(origin: [butee, butee, 0], z: [0, 0, 1], x: [0, 1, 0]), count: 4, about: z)
   frame vis_tour_f = axis(vis_tour, at: vis_tour.counterbore_floor)
+  frame tetes_couv = axis(vis_couv, at: lam_couv.floor)
+  frame tetes_pan_haut = axis(vis_pan_haut, at: lam_pan.floor)
+  frame tetes_pan_bas = axis(vis_pan_bas, at: bloc.bottom)
   frame tetes_hx = axis(vis_hx, at: bloc.bottom)
   frame pose_hx = place(origin: [hx_c[0], 0, hx_z], z: [0, 0, 1], x: [1, 0, 0])
   frame pose_bar_hx = place(origin: [hx_c[0], 0, hx_z + pcb], z: [0, 0, 1], x: [1, 0, 0])

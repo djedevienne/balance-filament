@@ -8,7 +8,7 @@ part "Bras du plateau" {
   use capteur = part("capteur.part")
 
   param haut = 11.8 mm in 8..16 mm "Hauteur"
-  param larg = 26 mm in 20..30 mm "Largeur"
+  param larg = 34 mm in 30..36 mm "Largeur"
   param avance = 29 mm in 26..30 mm "Longueur vers l'avant"
   // why: ce jeu laisse la barre fléchir, elle ne doit toucher que son bout libre
   param jeu_barre = 1.8 mm in 1.2..3 mm "Jeu au-dessus de la barre"
@@ -17,12 +17,15 @@ part "Bras du plateau" {
   bloc = extrude(plan, haut)
   sketch jeu_plan on xz { j = rect(60 mm, 2 * jeu_barre, center: [-15 mm, 0]) }
   degagement = cut(jeu_plan)
-  trous = hole(bloc.top, at: [[capteur.long / 2 - capteur.bord, 0], [capteur.long / 2 - capteur.bord - capteur.entraxe_libre, 0]], d: 4.5 mm)
-  // Une vis M3 plaque l'avant du bras contre le plateau
-  trou_avant = hole(bloc.top, at: [-24 mm, 0], d: 3.4 mm)
-  sketch ecrou_p on xy(jeu_barre + 2.6 mm) { e = move(ngon(6, across: 5.7 mm), by: [-24 mm, 0]) }
-  ecrou_avant = cut(ecrou_p, depth: 5 mm)
+  // Les vis M4 serrent le bras seul sur la barre, têtes noyées sous le plateau
+  let vis = [[capteur.long / 2 - capteur.bord, 0], [capteur.long / 2 - capteur.bord - capteur.entraxe_libre, 0]]
+  trous = hole(bloc.top, at: vis, d: 4.5 mm)
+  sketch rondelles_plan on bloc.top { r = repeat(circle(d: 13 mm), at: vis) }
+  rondelles = cut(rondelles_plan, depth: 4.5 mm)
+  // Deux vis M3 montent par-dessous et tiennent le plateau
+  vis_plateau = hole(bloc.bottom, at: [[24 mm, 11.5 mm], [24 mm, -11.5 mm]], d: 3.4 mm, countersink_d: 6.6 mm)
   frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame ecrou_f = place(origin: [-24 mm, 0, jeu_barre + 0.2 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame vis_f = axis(trous, at: rondelles.floor)
+  frame tetes_plateau = axis(vis_plateau, at: bloc.bottom)
   frame print_bed = place(bloc.top, at: [0, 0])
 }

@@ -30,19 +30,15 @@ part "Plateau" {
   cuvette = cut(cuvette_plan, depth: 2 * fente_int + 2 mm, both: true)
   // Les bords adoucis guident les flasques
   fentes_bord = chamfer(edges(fentes.walls, disque.top), 1 mm)
-  // Les vis M4 descendent dans la barre, têtes noyées sur rondelles larges
-  let vis = [[0, capteur.long / 2 - capteur.bord], [0, capteur.long / 2 - capteur.bord - capteur.entraxe_libre]]
-  trous = hole(disque.bottom, at: [[0, -capteur.long / 2 + capteur.bord], [0, -capteur.long / 2 + capteur.bord + capteur.entraxe_libre]], d: 4.5 mm)
-  sketch rondelles_plan on xy(ep + 2 mm) { r = repeat(circle(d: 13 mm), at: vis) }
-  rondelles = cut(rondelles_plan, depth: ep + 2 mm - 2.8 mm)
-  // La vis M3 avant, tête noyée dans la cuvette
-  frame tete_avant = place(origin: [0, -24 mm, 6.4 mm], z: [0, 0, 1], x: [1, 0, 0])
-  trou_avant = hole(tete_avant, at: [0, 0], d: 3.4 mm)
-  sketch cone_a on tete_avant { c = circle(d: 6.6 mm) }
-  sketch cone_b on xy(4.8 mm) { c = circle(d: 3.4 mm, center: [0, -24 mm]) }
-  cone = cut(loft: [cone_a, cone_b])
-  sketch lamage_plan on xy(ep + 1 mm) { c = circle(d: 6.6 mm, center: [0, -24 mm]) }
-  lamage = cut(lamage_plan, depth: ep + 1 mm - 6.4 mm)
+  // Deux vis M3 montent à travers le bras dans des écrous cachés dans l'épaisseur
+  let vis_x = 11.5 mm
+  let vis_y = 24 mm
+  vis_dessous = hole(disque.bottom, at: [[-vis_x, -vis_y], [vis_x, -vis_y]], d: 3.4 mm, depth: 5.4 mm)
+  // L'écrou entre par-dessous, puis glisse vers l'avant ; le bras referme l'entrée
+  sketch glissiere_p on xy(4.4 mm) { g = rect(5.7 mm, 17.9 mm, center: [-vis_x, 29.55 mm]) + rect(5.7 mm, 17.9 mm, center: [vis_x, 29.55 mm]) }
+  glissiere = cut(glissiere_p, depth: 2.8 mm)
+  sketch entree_p on xy(4.4 mm) { e = rect(6.2 mm, 7.1 mm, center: [-vis_x, 34.95 mm]) + rect(6.2 mm, 7.1 mm, center: [vis_x, 34.95 mm]) }
+  entree = cut(entree_p, depth: 5 mm)
   // Le repère montre où placer l'étiquette, à l'avant au-dessus du lecteur
   sketch repere_plan on xy(ep) {
     anneau = circle(d: 30 mm, center: [0, -58 mm]) - circle(d: 27.6 mm, center: [0, -58 mm])
@@ -51,6 +47,6 @@ part "Plateau" {
   repere = cut(repere_plan, depth: 0.6 mm)
 
   frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame vis_f = axis(trous, at: rondelles.floor)
+  frame ecrous_f = axis(vis_dessous, at: disque.bottom)
   frame print_bed = place(disque.bottom, at: [0, 0])
 }

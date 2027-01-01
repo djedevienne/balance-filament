@@ -1,7 +1,7 @@
 partdown 3
 part "Panneau de l'écran" {
   material "PETG"
-  color "#80868c"
+  color "#202225"
   made by print(walls: 4, infill: 30)
   or made by print(walls: 4, infill: 30), material "PLA"
   or made by print(process: "SLS"), material "PA12"
@@ -53,14 +53,33 @@ part "Panneau de l'écran" {
   sketch nervure_p on dedans { n = rect(150 mm, 2.1 mm, center: [0, 66.2 mm]) }
   nervure = extrude(nervure_p, 3.6 mm, down: true)
 
-  // Toutes les vis se posent de l'extérieur, têtes noyées
-  vis_carte = hole(dehors, at: trous, d: 3.4 mm, countersink_d: 6.6 mm)
-  vis_fix = hole(dehors, at: base.fix, d: 3.4 mm, countersink_d: 6.6 mm)
+  // La carte se visse par l'arrière, dans des avant-trous borgnes : rien ne se voit en façade
+  let appui = cadre + jeu + dalle_ep
+  frame dos = place(origin: [0, base.avant + appui * sin(a), base.levre - appui * cos(a)], z: [0, sin(a), -cos(a)], x: [1, 0, 0])
+  vis_carte = hole(dos, at: [[c[0] - tx, ty - milieu], [c[0] + tx, ty - milieu], [c[0] + tx, -ty - milieu], [c[0] - tx, -ty - milieu]], d: 2.6 mm, depth: appui - 1 mm)
+
+  // Quatre bossages verticaux descendent vers les vis posées par-dessous
+  let fx = base.fix_x
+  sketch boss_haut_p on xy(base.joint_pan) { b = repeat(circle(d: 11 mm), at: [[-fx, base.fix_haut], [fx, base.fix_haut]]) }
+  boss_haut = extrude(boss_haut_p, 20 mm)
+  sketch boss_bas_p on xy(base.paroi + 0.2 mm) { b = repeat(circle(d: 11 mm), at: [[-fx, base.fix_bas], [fx, base.fix_bas]]) }
+  boss_bas = extrude(boss_bas_p, 18 mm)
+  arase = cut(above: dehors)
+  frame sous_haut = place(origin: [0, 0, base.joint_pan], z: [0, 0, -1], x: [1, 0, 0])
+  trous_haut = hole(sous_haut, at: [[-fx, -base.fix_haut], [fx, -base.fix_haut]], d: 3.4 mm, depth: 7.5 mm)
+  frame sous_bas = place(origin: [0, 0, base.paroi + 0.2 mm], z: [0, 0, -1], x: [1, 0, 0])
+  trous_bas = hole(sous_bas, at: [[-fx, -base.fix_bas], [fx, -base.fix_bas]], d: 3.4 mm, depth: 9.5 mm)
+  // Les écrous M3 se glissent par le côté intérieur
+  sketch ecrous_haut_p on xy(base.joint_pan + 5.8 mm) { e = rect(10.7 mm, 5.7 mm, center: [-fx + 1.6 mm, base.fix_haut]) + rect(10.7 mm, 5.7 mm, center: [fx - 1.6 mm, base.fix_haut]) }
+  ecrous_haut = cut(ecrous_haut_p, depth: 2.8 mm)
+  sketch ecrous_bas_p on xy(base.paroi + 5.8 mm) { e = rect(10.7 mm, 5.7 mm, center: [-fx + 1.6 mm, base.fix_bas]) + rect(10.7 mm, 5.7 mm, center: [fx - 1.6 mm, base.fix_bas]) }
+  ecrous_bas = cut(ecrous_bas_p, depth: 2.8 mm)
 
   let fond = cadre + jeu + dalle_ep + pcb
   frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(plaque.side(p.edge[3]), at: [0, 0])
   frame dos_carte = place(origin: [c[0], base.avant + fond * sin(a) + milieu * cos(a), base.levre - fond * cos(a) + milieu * sin(a)], z: [0, -sin(a), cos(a)], x: [1, 0, 0])
-  frame tetes_carte = axis(vis_carte, at: plaque.side(p.edge[3]))
-  frame tetes_fix = axis(vis_fix, at: plaque.side(p.edge[3]))
+  frame tetes_carte = axis(vis_carte, at: entre.end)
+  frame ecrous_haut_f = axis(trous_haut, at: boss_haut.bottom)
+  frame ecrous_bas_f = axis(trous_bas, at: boss_bas.bottom)
 }

@@ -16,6 +16,7 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 
 - Voir `modele3d/impression`.
 - Garde les parois et le remplissage enregistrés dans les fichiers.
+- Plaque du couvercle et du panneau : désactive la bordure, les deux pièces sont proches.
 
 ## 3. Souder les barrettes de broches
 
@@ -44,10 +45,12 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 - Chargez le programme et vérifiez que l'écran s'allume et réagit au doigt.
 - Ensuite, débranchez.
 
-## 7. Glisser les 12 écrous dans la base
+## 7. Glisser les 14 écrous
 
-- Un écrou M3 par fente : 4 dans les grosses colonnes, 4 dans les coins, 4 dans les colonnes penchées de l'avant.
+- Un écrou M3 par fente : 4 dans les grosses colonnes de la base, 4 sous le couvercle, 4 au dos du panneau, 2 dans le plateau.
 - Poussez-les au fond, puis vérifiez au jour qu'ils sont en face du trou.
+- Dans le plateau, l'écrou entre par-dessous puis glisse vers l'avant.
+- Un petit bout de ruban empêche ceux du plateau de ressortir.
 
 ## 8. Monter les 4 vis de butée
 
@@ -63,9 +66,9 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 
 ## 10. Visser l'écran
 
-- 4 vis M3 x 12 par l'extérieur, 4 écrous au dos de la carte.
-- Tenez l'écrou, serrez doucement : trop serré, le tactile réagit tout seul.
-- Ne touchez pas les composants avec l'écrou.
+- 4 vis M3 x 6 par l'arrière, à travers les trous de la carte, directement dans le plastique.
+- Pas plus longues : elles marqueraient la façade.
+- Vissez droit et doucement, arrêtez dès que la carte ne bouge plus. Trop serré, le tactile réagit tout seul.
 
 ## 11. Souder la cellule sur le HX711
 
@@ -122,26 +125,28 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 ## 19. Fermer le panneau de l'écran
 
 - Rangez les fils sous l'écran, sans les pincer sur les bords.
-- 4 vis M3 x 12, sans forcer.
+- Par-dessous : 2 vis M3 x 12 tout devant, 2 vis M3 x 16 dans les trous profonds juste derrière.
+- Tenez le panneau en place en retournant la base.
 
 ## 20. Fermer la base
 
 - Rangez les fils sur les côtés : aucun sous la barre ni dans l'ouverture du couvercle.
 - Lecteur vers l'avant.
-- 4 vis M3 x 12 dans les coins.
+- 4 vis M3 x 16 par-dessous, dans les trous profonds des coins.
 
-## 21. Visser le bras sous le plateau
+## 21. Visser le bras sur la barre
 
-- Un écrou M3 dans le logement hexagonal du bras.
-- Le côté creusé du bras regarde vers le bas, l'écrou vers l'avant (repère NFC).
-- 1 vis M3 x 16 par le dessus du plateau. Alignez les deux trous arrière avant de serrer.
-
-## 22. Monter le plateau sur la barre
-
-- Le bras descend dans l'ouverture et ne touche que le bout arrière de la barre.
-- 2 rondelles larges et 2 vis M4 x 25.
-- Tenez le plateau en serrant, pour ne pas tordre la barre.
+- Le côté creusé du bras regarde vers le bas et vers l'avant. Il passe par l'ouverture du couvercle.
+- 2 rondelles larges et 2 vis M4 x 20 par le dessus.
+- Tenez le bras en serrant, pour ne pas tordre la barre.
 - Vérifiez qu'une feuille passe entre le bras et l'avant de la barre.
+
+## 22. Fixer le plateau par-dessous
+
+- Posez le plateau sur un chiffon, à l'envers, et la balance retournée dessus. Repère NFC vers l'écran.
+- Passez chaque vis M3 x 16 par un des deux trous au milieu du dessous, collée à la clé avec un bout de ruban.
+- Serrez doucement, sans vous appuyer sur la balance : la barre est fragile.
+- Pour rouvrir plus tard, commencez par ces deux vis.
 
 ## 23. Régler les 4 butées
 
@@ -159,6 +164,6 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 ## 25. Coller une étiquette par bobine
 
 - Autocollant NTAG215 sur le flanc, centre à 58 mm de l'axe de la bobine.
-- Pour l'identifier : à plat, étiquette en bas sur le repère NFC, ou choisis-la sur l'écran.
+- Pour l'identifier : à plat, étiquette en bas sur le repère NFC.
 - Pour la laisser debout ensuite : un flasque dans chaque fente.
 - Notez aussi le poids d'une bobine vide de chaque marque.

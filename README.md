@@ -8,6 +8,7 @@ Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à u
 
 ## Ce qu'elle fait
 
+- Aucune vis visible une fois montée : tout se visse par-dessous
 - Pose une bobine à plat, ou debout dans les deux fentes du plateau
 - Reconnaît les étiquettes NTAG213/215/216 et, par leur numéro, les puces d'origine Bambu Lab
 - Permet de choisir, peser et créer une bobine sur l'écran tactile
@@ -29,11 +30,11 @@ Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à u
 | Câbles 1,25 mm 4 broches vers Dupont femelle | 2 |
 | Prolongateur USB-C à visser, femelle vers mâle, filetage d'environ 22 mm, câble de 33 cm | 1 |
 | Étiquettes NTAG215 rondes, 25 mm | 1 par bobine |
-| Vis M3 à tête fraisée : 4 × 35 mm, 3 × 16 mm, 14 × 12 mm | 21 |
-| Écrous M3 | 21 |
-| Vis M4 × 25 et rondelles larges (à confirmer selon la barre) | 2 |
+| Vis M3 à tête fraisée : 4 × 35 mm, 10 × 16 mm, 4 × 12 mm, 4 × 6 mm | 22 |
+| Écrous M3 | 18 |
+| Vis M4 × 20 et rondelles larges (à confirmer selon la barre) | 2 |
 | Vis M5 × 16 et rondelles (à confirmer selon la barre) | 2 |
-| Filament : environ 392 g de PETG et 146 g de PLA | |
+| Filament : environ 390 g de PETG et 151 g de PLA | |
 
 ## Contenu
 

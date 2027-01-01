@@ -1,7 +1,7 @@
 partdown 3
 part "Couvercle" {
   material "PETG"
-  color "#80868c"
+  color "#202225"
   made by print(walls: 4, infill: 30)
   or made by print(walls: 4, infill: 30), material "PLA"
   or made by print(process: "SLS"), material "PA12"
@@ -21,7 +21,7 @@ part "Couvercle" {
   sketch antenne_plan on plaque.bottom { a = rect(pn_larg + 0.6 mm, pn_haut + 2 mm, center: [0, -pn_y], corner: 2 mm) }
   antenne = cut(antenne_plan, depth: 2 mm)
   // Le bras du plateau traverse sans toucher
-  sketch ouverture_plan on plaque.top { o = rect(34 mm, 79 mm, center: [0, 6.5 mm], corner: 5 mm) }
+  sketch ouverture_plan on plaque.top { o = rect(40 mm, 79 mm, center: [0, 6.5 mm], corner: 5 mm) }
   ouverture = cut(ouverture_plan)
   // Les appuis du lecteur : la carte s'arrête sur deux bords, à 1,5 mm sous la peau
   sketch pn_bas_p on xy(2.2 mm) { m = repeat(rect(2.6 mm, 12 mm), at: [[pn_larg / 2 - 0.7 mm, pn_y], [-pn_larg / 2 + 0.7 mm, pn_y]]) }
@@ -29,13 +29,25 @@ part "Couvercle" {
   sketch pn_bord_p on xy(0.5 mm) { m = rect(pn_larg + 18 mm, 12 mm, center: [0, pn_y]) - rect(pn_larg + 0.4 mm, 20 mm, center: [0, pn_y]) }
   pn_bord = extrude(pn_bord_p, 1.4 mm, down: true)
 
+  // Les bossages gardent les écrous M3 : le dessus reste lisse, les vis montent par-dessous
+  let coins = [[base.larg / 2 - 11 mm, 81 mm], [-base.larg / 2 + 11 mm, 81 mm], [-base.larg / 2 + 11 mm, -76 mm], [base.larg / 2 - 11 mm, -76 mm]]
+  sketch bossages_p on xy(-12 mm) { b = repeat(circle(d: 11 mm), at: coins) }
+  bossages = extrude(bossages_p, 12.5 mm)
+  frame sous = place(origin: [0, 0, -12 mm], z: [0, 0, -1], x: [1, 0, 0])
+  trous_coins = hole(sous, at: [[base.larg / 2 - 11 mm, -81 mm], [-base.larg / 2 + 11 mm, -81 mm], [-base.larg / 2 + 11 mm, 76 mm], [base.larg / 2 - 11 mm, 76 mm]], d: 3.4 mm, depth: 10.5 mm)
+  // Chaque écrou se glisse par le côté intérieur
+  sketch ecrous_p on xy(-6.2 mm) {
+    d = repeat(rect(10.7 mm, 5.7 mm, center: [-1.6 mm, 0]), at: [coins[0], coins[3]])
+    g = repeat(rect(10.7 mm, 5.7 mm, center: [1.6 mm, 0]), at: [coins[1], coins[2]])
+  }
+  ecrous_coins = cut(ecrous_p, depth: 2.8 mm)
+
   // Les vis de butée dépassent librement
   passages = hole(plaque.top, at: [[base.butee, base.butee], [-base.butee, base.butee], [-base.butee, -base.butee], [base.butee, -base.butee]], d: 4.2 mm)
-  vis_coins = hole(plaque.top, at: [[base.larg / 2 - 11 mm, 81 mm], [-base.larg / 2 + 11 mm, 81 mm], [-base.larg / 2 + 11 mm, -76 mm], [base.larg / 2 - 11 mm, -76 mm]], d: 3.4 mm, countersink_d: 6.6 mm)
   vis_pn = hole(plaque.top, at: [[-pn_larg / 2 - 5 mm, pn_y], [pn_larg / 2 + 5 mm, pn_y]], d: 3.4 mm, countersink_d: 6.6 mm)
 
   frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame tetes_coins = axis(vis_coins, at: plaque.top)
+  frame ecrous_f = axis(trous_coins, at: bossages.bottom)
   frame tetes_pn = axis(vis_pn, at: plaque.top)
   frame print_bed = place(plaque.top, at: [0, 0])
   frame pose_lecteur = place(origin: [0, pn_y, 0.5 mm - pcb], z: [0, 0, 1], x: [1, 0, 0])
