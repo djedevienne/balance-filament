@@ -15,7 +15,7 @@ part "Couvercle" {
   let pcb = 1.6 mm
 
   // La plaque entre sans forcer dans le haut de la base, z = 0 est son dessous
-  sketch plan on xy { plaque = rect(base.larg - 2 * base.paroi - 0.8 mm, 173.8 mm, center: [0, 1.7 mm], corner: [3 mm, 3 mm, 10.6 mm, 10.6 mm]) }
+  sketch plan on xy { plaque = rect(base.larg - 2 * base.paroi - 0.8 mm, 175.3 mm, center: [0, 0.95 mm], corner: [3 mm, 3 mm, 10.6 mm, 10.6 mm]) }
   plaque = extrude(plan, ep)
   // Aminci au-dessus de l'antenne pour mieux lire l'étiquette
   sketch antenne_plan on plaque.bottom { a = rect(pn_larg + 0.6 mm, pn_haut + 2 mm, center: [0, -pn_y], corner: 2 mm) }

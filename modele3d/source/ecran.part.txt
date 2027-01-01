@@ -1,23 +1,52 @@
 partdown 3
-part "Écran OLED 1,3 pouce" {
+part "Écran tactile ESP32 4 pouces" {
   material "FR4" (density: 1850 kg/m3)
-  color "#1f4e8c"
-  mass 9 g
+  color "#f2a72e"
+  mass 75 g
   bought
-  designation "Écran OLED 1,3 pouce I2C SH1106 128x64"
-  // rough: cotes courantes de ce module, à mesurer
-  param larg = 35.4 mm in 33..38 mm "Largeur"
-  param haut = 33.5 mm in 30..36 mm "Hauteur"
-  // Vitre en haut, circuit dessous, z = 0 au dos du circuit
-  sketch plan on xy { pcb = rect(larg, haut, corner: 1 mm) - repeat(circle(d: 3 mm), at: grid(center: [0, 0], count: [2, 2], step: [larg - 5 mm, haut - 5 mm])) }
+  designation "Carte ESP32-32E avec écran tactile 4,0 pouces ST7796, 320 x 480"
+  // rough: cotes de la E32R40T, lues sur la fiche et l'image du fabricant, à mesurer
+  param larg = 111.1 mm in 105..116 mm "Largeur"
+  param haut = 60.9 mm in 58..62 mm "Hauteur"
+  param entraxe_larg = 104.1 mm in 98..110 mm "Entraxe des trous, largeur"
+  param entraxe_haut = 53.3 mm in 50..56 mm "Entraxe des trous, hauteur"
+  // z = 0 au dos du circuit, module radio à gauche, prise USB-C à droite
+  sketch plan on xy { pcb = rect(larg, haut, corner: 3.5 mm) - repeat(circle(d: 3.3 mm), at: grid(center: [0, 0], count: [2, 2], step: [entraxe_larg, entraxe_haut])) }
   pcb = extrude(plan, 1.6 mm)
-  sketch vitre_plan on xy(1.6 mm) { v = rect(larg - 1 mm, 22 mm) }
-  vitre = extrude(vitre_plan, 1.5 mm)
-  sketch broches_plan on xy { b = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [-3.81 mm, haut / 2 - 2 mm], to: [3.81 mm, haut / 2 - 2 mm], count: 4)) }
-  broches = extrude(broches_plan, 8.5 mm, down: true)
-  sketch embase_plan on xy { b = rect(10.2 mm, 2.5 mm, center: [0, haut / 2 - 2 mm]) }
-  embase = extrude(embase_plan, 2.5 mm, down: true)
-  color vitre "#10141a"
-  color embase "#1c1c1c"
+  sketch dalle_plan on xy(1.6 mm) { v = rect(94.6 mm, haut) }
+  dalle = extrude(dalle_plan, 3 mm)
+  sketch verre_plan on xy(4.6 mm) { v = rect(93.9 mm, 60.5 mm) }
+  verre = extrude(verre_plan, 1.05 mm)
+  sketch module_plan on xy { m = rect(25.5 mm, 18 mm, center: [-42.5 mm, -0.7 mm]) }
+  module = extrude(module_plan, 3.1 mm, down: true)
+  sketch usb_plan on xy { u = rect(7.6 mm, 9 mm, center: [52.1 mm, 0]) }
+  usb = extrude(usb_plan, 3.2 mm, down: true)
+  // Les prises au pas de 1,25 mm : I2C et SPI en haut
+  sketch i2c_plan on xy { p = rect(11 mm, 4.6 mm, center: [-37.4 mm, haut / 2 - 2.6 mm]) }
+  i2c = extrude(i2c_plan, 3.4 mm, down: true)
+  sketch spi_plan on xy { p = rect(11 mm, 4.6 mm, center: [-14.4 mm, haut / 2 - 2.6 mm]) }
+  spi = extrude(spi_plan, 3.4 mm, down: true)
+  sketch prises_plan on xy {
+    hp = rect(8 mm, 4 mm, center: [7.3 mm, haut / 2 - 2.6 mm])
+    entree = rect(8.4 mm, 4.6 mm, center: [26 mm, haut / 2 - 2.6 mm])
+    serie = rect(11 mm, 4.6 mm, center: [10.9 mm, -haut / 2 + 2.6 mm])
+    pile = rect(8.4 mm, 4.6 mm, center: [30.2 mm, -haut / 2 + 5 mm])
+  }
+  prises = extrude(prises_plan, 3.4 mm, down: true)
+  sketch sd_plan on xy { s = rect(15 mm, 14.8 mm, center: [-12 mm, -20.7 mm]) }
+  sd = extrude(sd_plan, 1.9 mm, down: true)
+  sketch puces_plan on xy { p = rect(4 mm, 10 mm, center: [21.5 mm, 0.8 mm]) + rect(5 mm, 4 mm, center: [7.5 mm, 16 mm]) + rect(5 mm, 5 mm, center: [39.5 mm, 18.5 mm]) }
+  puces = extrude(puces_plan, 1.6 mm, down: true)
+  sketch boutons_plan on xy { b = rect(3.2 mm, 4.4 mm, center: [52.4 mm, 15 mm]) + rect(3.2 mm, 4.4 mm, center: [52.4 mm, -15 mm]) }
+  boutons = extrude(boutons_plan, 2 mm, down: true)
+  color dalle "#1a1d21"
+  color verre "#10141a"
+  color module "#b9bcbf"
+  color usb "#c4c7ca"
+  color i2c "#f0efe9"
+  color spi "#f0efe9"
+  color prises "#f0efe9"
+  color sd "#c4c7ca"
+  color puces "#1c1c1c"
   frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

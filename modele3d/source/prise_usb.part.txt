@@ -1,0 +1,25 @@
+partdown 3
+part "Prise USB-C ronde" {
+  material "ABS"
+  color "#1d1f22"
+  mass 20 g
+  bought
+  designation "Rallonge USB-C à encastrer, femelle ronde 28 mm vers mâle, câble 33 cm, avec écrou"
+  // rough: collerette, longueur et écrou viennent de l'annonce, le reste est estimé
+  param col_d = 28 mm in 24..32 mm "Diamètre de la collerette"
+  param corps_d = 21.6 mm in 17..24 mm "Diamètre du filetage"
+  param corps_long = 30 mm in 20..36 mm "Longueur du corps"
+  // z = 0 contre la paroi, le corps part vers l'intérieur
+  sketch col_p on xy { c = circle(d: col_d) }
+  collerette = extrude(col_p, 3 mm)
+  adouci = fillet(edges(collerette.top, collerette.sides), 1 mm)
+  sketch corps_p on xy { c = circle(d: corps_d) }
+  corps = extrude(corps_p, corps_long, down: true)
+  sketch fond_p on collerette.top { c = circle(d: 15 mm) }
+  fond = cut(fond_p, depth: 2 mm)
+  sketch port_p on xy(1 mm) { c = slot(from: [-3 mm, 0], to: [3 mm, 0], width: 3.2 mm) }
+  port = cut(port_p, depth: 7 mm)
+  sketch queue_p on corps.end { c = circle(d: 6 mm) }
+  queue = extrude(queue_p, 5 mm)
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

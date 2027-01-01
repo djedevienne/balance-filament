@@ -1,8 +1,8 @@
 # Balance à filament connectée
 
-Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à une étiquette NFC, pèse le filament restant et tient la liste de tes bobines sur son propre site web.
+Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à une étiquette NFC, pèse le filament restant et tient la liste de tes bobines sur son écran tactile et son propre site web.
 
-> **Prototype.** Le programme compile et le site a été testé avec une balance simulée, mais rien n'a encore été essayé sur le vrai matériel. Plusieurs cotes du modèle 3D sont estimées : mesure tes pièces avant d'imprimer.
+> **Prototype.** Le programme compile et le site et l'écran ont été testés avec une balance simulée, mais rien n'a encore été essayé sur le vrai matériel. Plusieurs cotes du modèle 3D sont estimées : mesure tes pièces avant d'imprimer.
 
 ![Modèle 3D de la balance](docs/modele.png)
 
@@ -10,9 +10,12 @@ Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à u
 
 - Pose une bobine à plat, ou debout dans les deux fentes du plateau
 - Reconnaît les étiquettes NTAG213/215/216 et, par leur numéro, les puces d'origine Bambu Lab
+- Permet de choisir, peser et créer une bobine sur l'écran tactile
 - Affiche le filament restant sur son écran et sur son site, avec historique et alerte de stock bas
 - Crée ses capteurs dans Home Assistant par MQTT
 - Se met à jour par Wi-Fi
+
+![Écran tactile de la balance](docs/ecrans.png)
 
 ![Site web de la balance](docs/site.png)
 
@@ -20,16 +23,17 @@ Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à u
 
 | Pièce | Quantité |
 |---|---|
-| ESP32 DevKit WROOM-32, 30 broches, USB-C | 1 |
+| Carte écran tactile 4" ESP32-32E, 320 × 480, ST7796 (type E32R40T) | 1 |
 | Cellule de charge 5 kg, barre 80 × 12,7 × 12,7 mm, avec module HX711 | 1 |
 | Lecteur NFC PN532 V3 (I2C) | 1 |
-| Écran OLED 1,3" SH1106 I2C | 1 |
+| Câbles 1,25 mm 4 broches vers Dupont femelle | 2 |
+| Prolongateur USB-C à visser, femelle vers mâle, filetage d'environ 22 mm, câble de 33 cm | 1 |
 | Étiquettes NTAG215 rondes, 25 mm | 1 par bobine |
-| Vis M3 à tête fraisée : 4 × 35 mm, 2 × 20 mm, 3 × 16 mm, 8 × 12 mm | 17 |
-| Écrous M3 | 17 |
+| Vis M3 à tête fraisée : 4 × 35 mm, 3 × 16 mm, 14 × 12 mm | 21 |
+| Écrous M3 | 21 |
 | Vis M4 × 25 et rondelles larges (à confirmer selon la barre) | 2 |
 | Vis M5 × 16 et rondelles (à confirmer selon la barre) | 2 |
-| Filament : environ 361 g de PETG et 143 g de PLA | |
+| Filament : environ 392 g de PETG et 146 g de PLA | |
 
 ## Contenu
 
@@ -41,6 +45,6 @@ Une balance pour bobines d'impression 3D : elle reconnaît la bobine grâce à u
 
 ## Limites connues
 
-- Debout, la bobine est trop loin du lecteur : passe d'abord son étiquette sur le repère NFC, puis pose-la dans les 60 secondes.
+- Debout, la bobine est trop loin du lecteur NFC : choisis-la sur l'écran, ou passe d'abord son étiquette sur le repère.
 - Le site n'a pas de mot de passe, sauf pour les mises à jour. Garde-le sur ton réseau local, sans l'ouvrir sur Internet.
-- La mise en place de l'ESP32 dans son logement reste à vérifier.
+- La place pour la fiche USB-C derrière l'écran est juste : à essayer avant de fermer.

@@ -1,5 +1,5 @@
 // Balance à filament connectée
-// ESP32 DevKit (WROOM-32) + HX711 + PN532 (I2C) + OLED 1,3" SH1106 (I2C)
+// Carte écran tactile 4" ESP32-32E (ST7796 + XPT2046) + HX711 + PN532 (I2C)
 //
 // La balance reconnaît la bobine grâce à son étiquette NFC, la pèse, tient la
 // liste des bobines sur son propre site web et l'envoie à Home Assistant (MQTT).
@@ -11,7 +11,6 @@
 #include <HX711.h>
 #include <LittleFS.h>
 #include <PubSubClient.h>
-#include <U8g2lib.h>
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
@@ -20,17 +19,22 @@
 #include <esp_random.h>
 #include <time.h>
 
+#include <algorithm>
+
+#include "carte.h"
 #include "logique.h"
 #include "page.h"
+#include "ui.h"
 
 // ---------------------------------------------------------------- Câblage
-constexpr int PIN_SDA = 21;       // OLED + PN532
-constexpr int PIN_SCL = 22;       // OLED + PN532
-constexpr int PIN_HX_DT = 32;     // HX711 DT / DOUT
-constexpr int PIN_HX_SCK = 33;    // HX711 SCK
+// Broches de l'écran et du tactile : voir carte.h
+constexpr int PIN_SDA = 32;       // prise I2C : PN532
+constexpr int PIN_SCL = 25;       // prise I2C : PN532
+constexpr int PIN_HX_DT = 19;     // prise SPI : HX711 DT (carte microSD non utilisable)
+constexpr int PIN_HX_SCK = 21;    // prise SPI : HX711 SCK
 
 // ---------------------------------------------------------------- Constantes
-constexpr const char *VERSION = "1.0";
+constexpr const char *VERSION = "2.0";
 constexpr const char *NOM_RESEAU = "balance";
 constexpr const char *F_BOBINES = "/bobines.json";
 constexpr const char *F_CONFIG = "/config.json";
@@ -49,6 +53,8 @@ struct Config {
   uint16_t mqttPort = 1883;
   String mqttUser;
   String mqttPass;
+  bool ecranInverse = false;
+  uint16_t tactile[8] = {};  // réglage du tactile, tout à zéro = à faire
 };
 
 Config cfg;
@@ -57,7 +63,7 @@ int prochainId = 1;
 
 HX711 hx;
 Adafruit_PN532 nfc(-1, -1, &Wire);  // I2C, sans fil IRQ ni RESET
-U8G2_SH1106_128X64_NONAME_F_HW_I2C ecran(U8G2_R0, U8X8_PIN_NONE);
+Carte ecran;
 WebServer web(80);
 WiFiClient tcp;
 PubSubClient mqtt(tcp);
@@ -74,6 +80,8 @@ String uidInconnu;       // étiquette lue mais associée à aucune bobine
 uint32_t uidInconnuLe = 0;
 uint32_t luLe = 0;
 bool dejaPesee = false;
+String uidIgnore;          // étiquette ignorée tant qu'elle reste sur le lecteur
+uint32_t uidIgnoreLe = 0;
 String message;          // message court pour l'écran et le site
 uint32_t messageLe = 0;
 String idAppareil;
@@ -141,6 +149,8 @@ bool sauverConfig() {
   d["mqttPort"] = cfg.mqttPort;
   d["mqttUser"] = cfg.mqttUser;
   d["mqttPass"] = cfg.mqttPass;
+  d["ecranInverse"] = cfg.ecranInverse;
+  for (uint16_t v : cfg.tactile) d["tactile"].add(v);
   return ecrireJson(F_CONFIG, d);
 }
 
@@ -157,6 +167,8 @@ void charger() {
       cfg.mqttPort = d["mqttPort"] | 1883;
       cfg.mqttUser = d["mqttUser"] | "";
       cfg.mqttPass = d["mqttPass"] | "";
+      cfg.ecranInverse = d["ecranInverse"] | false;
+      for (int i = 0; i < 8; i++) cfg.tactile[i] = d["tactile"][i] | 0;
     }
     f.close();
   }
@@ -394,6 +406,11 @@ void boucleNfc() {
   for (int i = 0; i < n; i++) sprintf(t + 2 * i, "%02X", uid[i]);
   JsonObject b = trouverUid(t);
   if (b.isNull()) {
+    if (uidIgnore == t && millis() - uidIgnoreLe < 5000) {
+      uidIgnoreLe = millis();
+      return;
+    }
+    uidIgnore = "";
     if (uidInconnu != t) dire("Étiquette inconnue");
     uidInconnu = t;
     uidInconnuLe = millis();
@@ -410,63 +427,176 @@ void boucleNfc() {
 }
 
 // ---------------------------------------------------------------- Écran
-void centrer(const char *t, int y) {
-  int x = (128 - ecran.getUTF8Width(t)) / 2;
-  ecran.drawUTF8(max(0, x), y, t);
+String faireZero() {
+  if (!capteurOk) return "Capteur de poids non détecté";
+  if (!pesee.stable()) return "Attends que le poids se stabilise";
+  cfg.zero = brutMoyen;
+  pesee.vider();
+  return sauverConfig() ? "" : "Enregistrement impossible";
 }
 
-void afficher() {
-  static uint32_t dernier = 0;
-  static String avant;
-  if (millis() - dernier < 300) return;
-  dernier = millis();
+String faireEtalonnage(float ref) {
+  if (!(ref >= 50 && ref <= 5000)) return "Choisis un poids entre 50 et 5000 g";
+  if (!capteurOk) return "Capteur de poids non détecté";
+  if (!pesee.stable()) return "Attends que le poids se stabilise";
+  float f = (brutMoyen - cfg.zero) / ref;
+  if (fabsf(f) < 20) return "Fais le zéro à vide, puis pose le poids";
+  cfg.facteur = f;  // négatif si la cellule est montée à l'envers : c'est géré
+  cfg.etalonnee = true;
+  pesee.vider();
+  return sauverConfig() ? "" : "Enregistrement impossible";
+}
 
-  String haut, bas;
-  String gros;
-  JsonObject b = trouver(bobinePosee);
-  bool frais = messageLe && millis() - messageLe < 3000;
-  if (!capteurOk) {
-    haut = "Balance";
-    gros = "--";
-    bas = "Capteur absent";
-  } else if (!cfg.etalonnee) {
-    haut = "À étalonner";
-    gros = "--";
-    bas = WiFi.localIP().toString();
-  } else if (!b.isNull() && !pesee.plateauVide()) {
-    haut = nomBobine(b);
-    gros = String(max(0L, lroundf(pesee.poids() - (b["tare"] | 0.0f))));
-    bas = frais ? message : String("restants");
-  } else {
-    haut = b.isNull() ? String("Pose une bobine") : nomBobine(b);
-    long g = lroundf(pesee.poids());
-    gros = String(labs(g) < 2 ? 0L : g);
-    bas = frais ? message : WiFi.localIP().toString();
+// Une étiquette ne désigne qu'une bobine : on la retire de l'ancienne.
+void associerUid(JsonObject b, const String &uid) {
+  for (JsonObject x : liste()) {
+    JsonArray t = x["tags"];
+    for (int i = (int)t.size() - 1; i >= 0; i--)
+      if (uid == t[i].as<const char *>()) t.remove(i);
   }
-  String cle = haut + "|" + gros + "|" + bas;
-  if (cle == avant) return;
-  avant = cle;
-  ecran.clearBuffer();
-  ecran.setFont(u8g2_font_helvB08_tf);
-  centrer(haut.c_str(), 11);
-  ecran.setFont(u8g2_font_logisoso24_tn);
-  int l = ecran.getStrWidth(gros.c_str());
-  int x = (128 - l - 12) / 2;
-  ecran.drawStr(x, 45, gros.c_str());
-  ecran.setFont(u8g2_font_helvB08_tf);
-  ecran.drawStr(x + l + 4, 45, "g");
-  ecran.setFont(u8g2_font_helvR08_tf);
-  centrer(bas.c_str(), 62);
-  ecran.sendBuffer();
+  b["tags"].add(uid);
+  uidInconnu = "";
+  bobinePosee = 0;
 }
 
-void ecranTexte(const char *a, const char *b, const char *c) {
-  ecran.clearBuffer();
-  ecran.setFont(u8g2_font_helvB08_tf);
-  centrer(a, 14);
-  centrer(b, 36);
-  centrer(c, 56);
-  ecran.sendBuffer();
+void texteSimple(const char *titre, const char *l1, const char *l2 = "") {
+  ecran.fillScreen(TFT_BLACK);
+  ecran.setTextColor(TFT_WHITE, TFT_BLACK);
+  ecran.setTextDatum(lgfx::middle_center);
+  ecran.setFont(&G24);
+  ecran.drawString(titre, 240, 110);
+  ecran.setFont(&G18);
+  ecran.drawString(l1, 240, 170);
+  ecran.setFont(&P14);
+  ecran.drawString(l2, 240, 215);
+}
+
+void orienterEcran() { ecran.setRotation(cfg.ecranInverse ? 3 : 1); }
+
+void calibrerTactile() {
+  texteSimple("Réglage du tactile", "Touche la pointe de chaque flèche", "avec le stylet ou l'ongle");
+  delay(1500);
+  ecran.fillScreen(TFT_BLACK);
+  ecran.calibrateTouch(cfg.tactile, 0xFF9D4Du, 0x000000u, 24);
+  sauverConfig();
+}
+
+struct ActionsEcran : Actions {
+  std::vector<Fiche> bobines() override {
+    std::vector<Fiche> v;
+    for (JsonObject b : liste()) {
+      Fiche f;
+      f.id = b["id"];
+      f.nom = nomBobine(b).c_str();
+      f.marque = b["marque"] | "";
+      const char *c = b["couleur"] | "#808080";
+      f.couleur = strtoul(*c == '#' ? c + 1 : c, nullptr, 16);
+      f.restant = b["restant"] | 0.0f;
+      f.net = b["net"] | 1000.0f;
+      f.seuil = b["seuil"] | 0.0f;
+      f.tare = b["tare"] | 0.0f;
+      v.push_back(f);
+    }
+    std::stable_sort(v.begin(), v.end(), [](const Fiche &x, const Fiche &y) {
+      if ((x.id == bobineActive) != (y.id == bobineActive)) return x.id == bobineActive;
+      return x.nom < y.nom;
+    });
+    return v;
+  }
+  std::string zero() override { return faireZero().c_str(); }
+  std::string etalonner(float g) override { return faireEtalonnage(g).c_str(); }
+  std::string choisir(int id) override {
+    if (trouver(id).isNull()) return "Bobine introuvable";
+    bobinePosee = id;
+    dejaPesee = false;
+    luLe = millis();
+    return "";
+  }
+  std::string associer(int id) override {
+    JsonObject b = trouver(id);
+    if (b.isNull() || !uidInconnu.length()) return "Présente à nouveau l'étiquette";
+    associerUid(b, uidInconnu);
+    return sauverBobines() ? "" : "Enregistrement impossible";
+  }
+  std::string creerNeuve(const char *matiere, const char *couleurNom, uint32_t couleur) override {
+    if (!capteurOk || !cfg.etalonnee) return "Étalonne d'abord la balance";
+    if (!pesee.stable()) return "Attends que le poids se stabilise";
+    float tare = roundf(pesee.poids() - 1000);
+    if (tare < 0 || tare > 600) return "Il faut une bobine neuve de 1 kg";
+    if (liste().size() >= MAX_BOBINES) return "60 bobines au maximum";
+    JsonObject b = liste().add<JsonObject>();
+    int id = prochainId++;
+    char hex[8];
+    snprintf(hex, sizeof hex, "#%06x", (unsigned)couleur);
+    b["id"] = id;
+    b["marque"] = "";
+    b["matiere"] = matiere;
+    b["couleurNom"] = couleurNom;
+    b["couleur"] = hex;
+    b["tare"] = tare;
+    b["net"] = 1000;
+    b["seuil"] = 150;
+    b["restant"] = 1000;
+    b["pesee"] = 0;
+    b["tags"].to<JsonArray>();
+    if (uidInconnu.length()) associerUid(b, uidInconnu);
+    if (!sauverBobines()) return "Enregistrement impossible";
+    publierBobine(b);
+    return choisir(id);
+  }
+  void ignorerEtiquette() override {
+    uidIgnore = uidInconnu;
+    uidIgnoreLe = millis();
+    uidInconnu = "";
+  }
+  void retournerEcran() override {
+    cfg.ecranInverse = !cfg.ecranInverse;
+    orienterEcran();
+    sauverConfig();
+  }
+  void reglerTactile() override { calibrerTactile(); }
+};
+
+ActionsEcran actions;
+Interface interfaceTactile(ecran, actions);
+
+void boucleEcran() {
+  static uint32_t dernier = 0, appuiLe = 0;
+  static bool appuye = false;
+  uint32_t ms = millis();
+  int32_t x, y;
+  bool contact = ecran.getTouch(&x, &y) > 0;
+  // Une action par appui, avec un temps mort contre les rebonds du tactile résistif.
+  if (contact && !appuye && ms - appuiLe > 200) {
+    appuye = true;
+    appuiLe = ms;
+    interfaceTactile.toucher(x, y, ms);
+    dernier = 0;
+  } else if (contact) {
+    appuiLe = ms;
+  } else if (ms - appuiLe > 60) {
+    appuye = false;
+  }
+  if (dernier && ms - dernier < 200) return;
+  dernier = ms;
+  Etat e;
+  e.poids = pesee.poids();
+  e.capteur = capteurOk;
+  e.nfc = nfcOk;
+  e.etalonnee = cfg.etalonnee;
+  e.stable = pesee.stable();
+  e.vide = pesee.plateauVide();
+  e.pesee = dejaPesee;
+  e.wifi = WiFi.status() == WL_CONNECTED;
+  e.mqtt = mqtt.connected();
+  e.mqttRegle = cfg.mqttHote.length() > 0;
+  e.posee = bobinePosee;
+  e.active = bobineActive;
+  if (uidInconnu.length() && ms - uidInconnuLe < 60000) e.inconnue = uidInconnu.c_str();
+  if (messageLe && ms - messageLe < 3000) e.message = message.c_str();
+  if (e.wifi) e.ip = WiFi.localIP().toString().c_str();
+  e.code = cfg.code.c_str();
+  interfaceTactile.rafraichir(e, ms);
 }
 
 // ---------------------------------------------------------------- Site web
@@ -591,15 +721,7 @@ void apiAssocier() {
   String uid = court(d["uid"], 14);
   if (b.isNull()) return erreur(404, "Bobine introuvable");
   if (!uidValide(uid.c_str())) return erreur(400, "Étiquette non valide");
-  // Une étiquette ne désigne qu'une bobine : on la retire de l'ancienne.
-  for (JsonObject x : liste()) {
-    JsonArray t = x["tags"];
-    for (int i = (int)t.size() - 1; i >= 0; i--)
-      if (uid == t[i].as<const char *>()) t.remove(i);
-  }
-  b["tags"].add(uid);
-  uidInconnu = "";
-  bobinePosee = 0;
+  associerUid(b, uid);
   sauverBobines();
   ok();
 }
@@ -625,32 +747,19 @@ void apiSupprimer() {
   erreur(404, "Bobine introuvable");
 }
 
-void apiZero() {
-  if (!requeteSure()) return;
-  if (!capteurOk) return erreur(409, "Capteur de poids non détecté");
-  if (!pesee.stable()) return erreur(409, "Attends que le poids se stabilise");
-  cfg.zero = brutMoyen;
-  pesee.vider();
-  sauverConfig();
-  dire("Zéro fait");
+void resultat(const String &err, const char *bravo) {
+  if (err.length()) return erreur(409, err.c_str());
+  dire(bravo);
   ok();
+}
+
+void apiZero() {
+  if (requeteSure()) resultat(faireZero(), "Zéro fait");
 }
 
 void apiEtalonner() {
   JsonDocument d;
-  if (!lireCorps(d)) return;
-  float ref = d["poids"] | 0.0f;
-  if (!(ref >= 50 && ref <= 5000)) return erreur(400, "Choisis un poids entre 50 et 5000 g");
-  if (!capteurOk) return erreur(409, "Capteur de poids non détecté");
-  if (!pesee.stable()) return erreur(409, "Attends que le poids se stabilise");
-  float f = (brutMoyen - cfg.zero) / ref;
-  if (fabsf(f) < 20) return erreur(409, "Fais le zéro à vide, puis pose le poids");
-  cfg.facteur = f;  // négatif si la cellule est montée à l'envers : c'est géré
-  cfg.etalonnee = true;
-  pesee.vider();
-  if (!sauverConfig()) return erreur(500, "Enregistrement impossible");
-  dire("Étalonnage fait");
-  ok();
+  if (lireCorps(d)) resultat(faireEtalonnage(d["poids"] | 0.0f), "Étalonnage fait");
 }
 
 void apiDeduire() {
@@ -730,7 +839,7 @@ void majMorceau() {
   if (u.status == UPLOAD_FILE_START) {
     majOk = false;
     actif = majAutorisee() && Update.begin(UPDATE_SIZE_UNKNOWN);
-    if (actif) ecranTexte("Mise à jour", "en cours...", "Ne pas débrancher");
+    if (actif) texteSimple("Mise à jour", "Ne débranche pas la balance");
   } else if (u.status == UPLOAD_FILE_WRITE && actif) {
     if (Update.write(u.buf, u.currentSize) != u.currentSize) {
       Update.abort();
@@ -772,14 +881,18 @@ void demarrerSite() {
 // ---------------------------------------------------------------- Démarrage
 void setup() {
   Serial.begin(115200);
+  Carte::couperInutile();
   Wire.begin(PIN_SDA, PIN_SCL);
-  ecran.setBusClock(100000);
-  ecran.begin();
-  ecran.enableUTF8Print();
-  ecranTexte("Balance à filament", "Démarrage...", "");
-
   if (!LittleFS.begin(true)) Serial.println("Stockage indisponible");
   charger();
+  ecran.init();
+  orienterEcran();
+  ecran.setBrightness(200);
+  texteSimple("Balance à filament", "Démarrage...");
+  bool regle = false;
+  for (uint16_t v : cfg.tactile) regle |= v != 0;
+  if (regle) ecran.setTouchCalibrate(cfg.tactile);
+  else calibrerTactile();
 
   char id[24];
   snprintf(id, sizeof id, "balance_%06llx", (unsigned long long)(ESP.getEfuseMac() >> 24) & 0xFFFFFF);
@@ -791,9 +904,8 @@ void setup() {
   if (nfcOk) nfc.SAMConfig();
   Serial.println(nfcOk ? "Lecteur NFC : OK" : "Lecteur NFC : absent (interrupteurs en mode I2C ?)");
 
-  ecranTexte("Code de la balance", cfg.code.c_str(), "Connexion Wi-Fi...");
+  texteSimple("Balance à filament", "Connexion au Wi-Fi...");
   Serial.printf("Code de la balance : %s\n", cfg.code.c_str());
-  delay(2500);
 
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(NOM_RESEAU);
@@ -801,7 +913,23 @@ void setup() {
   wm.setConnectTimeout(20);
   wm.setConfigPortalTimeout(300);
   wm.setAPCallback([](WiFiManager *) {
-    ecranTexte("Wi-Fi : Balance-Filament", cfg.code.c_str(), "puis http://192.168.4.1");
+    // QR code : le téléphone rejoint directement le Wi-Fi de la balance.
+    String qr = "WIFI:T:WPA;S:Balance-Filament;P:" + cfg.code + ";;";
+    ecran.fillScreen(TFT_BLACK);
+    ecran.fillRect(16, 40, 240, 240, TFT_WHITE);
+    ecran.qrcode(qr.c_str(), 28, 52, 216, 3);
+    ecran.setTextDatum(lgfx::top_left);
+    ecran.setTextColor(TFT_WHITE, TFT_BLACK);
+    ecran.setFont(&G18);
+    ecran.drawString("1. Scanne le code", 272, 50);
+    ecran.setFont(&P14);
+    ecran.drawString("ou Wi-Fi Balance-Filament", 272, 82);
+    ecran.drawString("Code :", 272, 108);
+    ecran.setFont(&G18);
+    ecran.drawString(cfg.code.c_str(), 272, 130);
+    ecran.drawString("2. Ouvre", 272, 186);
+    ecran.setFont(&G14);
+    ecran.drawString("http://192.168.4.1", 272, 218);
   });
   if (!wm.autoConnect("Balance-Filament", cfg.code.c_str())) ESP.restart();
   WiFi.setAutoReconnect(true);
@@ -813,6 +941,7 @@ void setup() {
   mqtt.setSocketTimeout(3);
   mqtt.setCallback(surMqtt);
   demarrerSite();
+  interfaceTactile.demarrer();
   dire("Prêt");
   Serial.printf("Site : http://%s.local ou http://%s\n", NOM_RESEAU, WiFi.localIP().toString().c_str());
 }
@@ -822,7 +951,7 @@ void loop() {
   bouclePesee();
   boucleNfc();
   boucleMqtt();
-  afficher();
+  boucleEcran();
   if (redemarrer) {
     delay(800);
     ESP.restart();

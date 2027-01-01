@@ -1,0 +1,15 @@
+partdown 3
+part "Écrou de la prise" {
+  material "ABS"
+  color "#1d1f22"
+  bought
+  designation ""
+  // rough: 28 mm dehors et 22 mm dedans d'après l'annonce, épaisseur estimée
+  param d = 28 mm in 24..32 mm "Diamètre extérieur"
+  param ep = 5 mm in 3..8 mm "Épaisseur"
+  sketch plan on xy { e = circle(d: d) - circle(d: 22 mm) }
+  ecrou = extrude(plan, ep)
+  sketch crans_p on ecrou.top { c = spin(circle(d: 2.4 mm, center: [d / 2, 0]), count: 12) }
+  crans = cut(crans_p)
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

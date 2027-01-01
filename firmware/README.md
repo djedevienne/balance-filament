@@ -1,18 +1,24 @@
 # Programme de la balance
 
-ESP32 DevKit 30 broches (ESP32-WROOM-32), environnement PlatformIO.
+Programme pour la carte écran tactile 4" ESP32-32E (ST7796, tactile résistif XPT2046), avec HX711 et PN532.
+Il compile et ses écrans ont été vérifiés dans un simulateur, mais il n'a pas encore été essayé sur le matériel.
 
 ## Câblage (tout en 3,3 V)
 
-| Module | Broche du module | Broche de l'ESP32 |
-|---|---|---|
-| PN532 et écran | SDA | D21 |
-| PN532 et écran | SCL | D22 |
-| HX711 | DT | D32 |
-| HX711 | SCK | D33 |
-| Les trois modules | VCC | 3V3 |
-| Les trois modules | GND | GND |
+L'écran et le tactile sont déjà reliés sur la carte. Il reste deux modules :
 
+| Module | Broche du module | Carte écran |
+|---|---|---|
+| PN532 | SDA | IO32 (prise I2C) |
+| PN532 | SCL | IO25 (prise I2C) |
+| HX711 | SCK | IO21 (prise SPI) |
+| HX711 | DT | IO19 (prise SPI) |
+| Les deux | VCC | 3.3V (prise I2C) |
+| Les deux | GND | GND (prise I2C) |
+
+Fie-toi aux noms imprimés sur la carte : l'ordre des broches varie. Vérifie au multimètre que la prise I2C fournit bien 3,3 V.
+Ne mets rien dans le lecteur microSD : il partage IO19.
+N'utilise pas la prise batterie pour alimenter la balance.
 Interrupteurs du PN532 en mode I2C (le tableau est imprimé sur la carte, en général 1 = ON, 2 = OFF).
 Cellule vers HX711 : rouge E+, noir E-, blanc A-, vert A+.
 Débranche l'USB avant de toucher aux fils.
@@ -29,16 +35,18 @@ Pour les mises à jour suivantes, envoie `.pio/build/balance/firmware.bin` depui
 
 ## Premier démarrage
 
-1. L'écran affiche un code de 8 caractères. Note-le : il sert aussi aux mises à jour.
-2. Connecte ton téléphone au Wi-Fi « Balance-Filament » avec ce code, ouvre http://192.168.4.1 et choisis ton Wi-Fi (2,4 GHz).
-3. Ouvre http://balance.local, ou l'adresse IP affichée à l'écran.
-4. Réglages : plateau vide, « Faire le zéro ». Pose un objet de poids connu, saisis son poids, « Étalonner ».
+1. L'écran demande de toucher les flèches dans les coins : utilise le stylet fourni.
+2. Scanne le code affiché avec ton téléphone pour rejoindre le Wi-Fi de la balance, ouvre http://192.168.4.1 et choisis ton Wi-Fi (2,4 GHz).
+3. Sur l'écran : Réglages, Étalonner la balance. Plateau vide, fais le zéro, puis pose un objet de poids connu.
+4. Le site est sur http://balance.local, ou par le code à scanner dans Réglages, Ouvrir le site.
+
+Si l'image est à l'envers : Réglages, Retourner l'écran.
 
 ## Utilisation
 
 - Bobine à plat, étiquette sur le repère NFC : elle est reconnue et pesée toute seule.
-- Bobine debout : passe d'abord l'étiquette devant le repère, puis pose-la dans les fentes (tu as 60 secondes).
-- Nouvelle étiquette : le site propose de créer la bobine ou de l'associer.
+- Bobine debout : choisis-la dans « Mes bobines », puis « Peser cette bobine ». Tu peux aussi passer son étiquette devant le repère juste avant de la poser.
+- Nouvelle étiquette : l'écran et le site proposent de créer la bobine ou de l'associer.
 - Bobine neuve : « Calculer : bobine neuve posée » trouve le poids à vide à partir du poids de filament neuf.
 
 ## Home Assistant

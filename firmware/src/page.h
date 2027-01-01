@@ -81,7 +81,7 @@ code{overflow-wrap:anywhere;color:var(--accent)}
 <span class="doux">Pour retirer du filament depuis Home Assistant, publie <code>{"grammes": 85}</code> sur <code id="sujet"></code></span>
 <button class="p">Enregistrer</button></form></section>
 <section><form id="fMaj"><b>Mise à jour du programme</b><label>Fichier firmware.bin<input id="fichier" type="file" accept=".bin" required></label>
-<label>Code affiché sur l'écran au démarrage<input id="code" type="password" maxlength="8" autocomplete="off" required></label><button>Mettre à jour</button></form></section>
+<label>Code affiché dans Réglages, Ouvrir le site<input id="code" type="password" maxlength="8" autocomplete="off" required></label><button>Mettre à jour</button></form></section>
 <section class="act2"><button onclick="location='/api/export.csv'">Exporter l'historique</button><button data-fermer>Fermer</button></section>
 </div></dialog>
 <div id="toast" role="status"></div>
@@ -112,7 +112,7 @@ async function suivre(){try{const e=await api('/api/etat');etat=e;const b=bobine
  const net=b&&surPlateau?Math.max(0,e.poids-b.tare):e.poids;
  $('poids').textContent=!e.capteur||!e.etalonnee?'--':Math.round(net)||0;
  $('quoi').textContent=!e.capteur?'Capteur de poids non détecté':!e.etalonnee?'Balance à étalonner':b?nom(b):surPlateau?'Bobine non reconnue':'Pose une bobine';
- $('detail').textContent=!e.capteur?'Vérifie les fils du HX711.':!e.etalonnee?'Ouvre les réglages pour commencer.':e.message||(b&&surPlateau?(e.pesee?'Filament restant, enregistré':e.stable?'':'Stabilisation…'):b?'Reconnue, pose-la dans les fentes':surPlateau?'Poids total. Passe l\'étiquette devant le repère NFC.':!e.nfc?'Lecteur NFC non détecté':e.mqttRegle&&!e.mqtt?'Home Assistant non connecté':'');
+ $('detail').textContent=!e.capteur?'Vérifie les fils du HX711.':!e.etalonnee?'Ouvre les réglages pour commencer.':e.message||(b&&surPlateau?(e.pesee?'Filament restant, enregistré':e.stable?'':'Stabilisation…'):b?'Reconnue, pose-la dans les fentes':surPlateau?'Poids total. Passe l\'étiquette devant le repère NFC, ou choisis la bobine sur l\'écran.':!e.nfc?'Lecteur NFC non détecté':e.mqttRegle&&!e.mqtt?'Home Assistant non connecté':'');
  if(e.inconnue!==tAvis){tAvis=e.inconnue;const a=$('avis');a.replaceChildren();if(tAvis){const d=el('div','avis');d.append(el('span','','Nouvelle étiquette détectée : '+tAvis));const n=el('button','p','Créer la bobine'),s=el('button','','Associer');n.onclick=()=>ouvrir(null,e.inconnue);s.onclick=()=>{$('sAss').replaceChildren(...bobines.map(b=>{const o=el('option','',nom(b)+(b.marque?' ('+b.marque+')':''));o.value=b.id;return o}));$('dAss').showModal()};d.append(n);if(bobines.length)d.append(s);a.append(d)}}
  const k=e.active+'|'+e.posee+'|'+e.pesee+'|'+e.message;if(k!==cle){cle=k;await charger()}
  }catch(_){$('quoi').textContent='La balance ne répond pas';$('detail').textContent='Nouvel essai en cours…'}setTimeout(suivre,1000)}

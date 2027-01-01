@@ -1,0 +1,66 @@
+partdown 3
+part "Panneau de l'écran" {
+  material "PETG"
+  color "#80868c"
+  made by print(walls: 4, infill: 30)
+  or made by print(walls: 4, infill: 30), material "PLA"
+  or made by print(process: "SLS"), material "PA12"
+  use base = part("base.part")
+
+  // rough: cotes de la carte E32R40T, à comparer avec la carte reçue
+  param carte_haut = 60.9 mm in 58..62 mm "Hauteur de la carte"
+  param entraxe_larg = 104.1 mm in 98..110 mm "Entraxe des trous, largeur"
+  param entraxe_haut = 53.3 mm in 50..56 mm "Entraxe des trous, hauteur"
+  param dalle_larg = 94.6 mm in 90..96 mm "Largeur de la dalle"
+  param dalle_ep = 4.05 mm in 3..5 mm "Hauteur de la dalle sur le circuit"
+  param vue_larg = 85 mm in 80..88 mm "Largeur de la fenêtre"
+  param vue_haut = 57 mm in 54..58 mm "Hauteur de la fenêtre"
+  param vue_decal = 2.6 mm in 0..5 mm "Décalage de l'image dans la carte"
+
+  let ep = base.panneau
+  let a = base.pente
+  let arete = base.arete
+  // La dalle reste à 0,4 mm du cadre, pour ne pas appuyer sur le tactile
+  let cadre = 1.2 mm
+  let jeu = 0.4 mm
+  let pcb = 1.6 mm
+  let milieu = 3.5 mm + carte_haut / 2
+  let c = [vue_decal, milieu]
+
+  // Le panneau suit la pente et les coins arrondis de la base
+  sketch coupe on yz { p = polygon([[base.avant, base.levre], [base.avant, base.levre - base.ec], [arete, base.haut - base.ec], [arete, base.haut]]) }
+  plaque = extrude(coupe, base.larg, both: true)
+  sketch coins_p on xy { contour = rect(base.larg, base.arriere - base.avant, center: [0, (base.arriere + base.avant) / 2], corner: 14 mm) }
+  coins = cut(coins_p, outside: true)
+
+  frame dehors = place(origin: [0, base.avant, base.levre], z: [0, -sin(a), cos(a)], x: [1, 0, 0])
+  frame dedans = place(origin: [0, base.avant + ep * sin(a), base.levre - ep * cos(a)], z: [0, -sin(a), cos(a)], x: [1, 0, 0])
+  // Le creux reçoit la dalle par l'arrière, sous un cadre de 1,2 mm
+  sketch creux_p on place(origin: [0, base.avant + cadre * sin(a), base.levre - cadre * cos(a)], z: [0, -sin(a), cos(a)], x: [1, 0, 0]) { r = rect(dalle_larg + 1 mm, carte_haut + 1 mm, center: c, corner: 1 mm) }
+  creux = cut(creux_p, depth: ep)
+  // La fenêtre montre l'image, centrée sur la balance
+  sketch vue_a on dehors { f = rect(vue_larg + 2 mm, vue_haut + 2 mm, center: [0, milieu], corner: 2.5 mm) }
+  sketch vue_b on place(origin: [0, base.avant + 1.3 mm * sin(a), base.levre - 1.3 mm * cos(a)], z: [0, -sin(a), cos(a)], x: [1, 0, 0]) { f = rect(vue_larg, vue_haut, center: [0, milieu], corner: 1.5 mm) }
+  fenetre = cut(loft: [vue_a, vue_b])
+
+  // Les entretoises portent la carte par ses quatre trous
+  let tx = entraxe_larg / 2
+  let ty = entraxe_haut / 2
+  let trous = [[c[0] - tx, milieu - ty], [c[0] + tx, milieu - ty], [c[0] + tx, milieu + ty], [c[0] - tx, milieu + ty]]
+  sketch entre_p on dedans { e = repeat(circle(d: 7 mm), at: trous) }
+  entre = extrude(entre_p, cadre + jeu + dalle_ep - ep, down: true)
+  // La nervure raidit le bord haut, au-dessus de la carte
+  sketch nervure_p on dedans { n = rect(150 mm, 2.1 mm, center: [0, 66.2 mm]) }
+  nervure = extrude(nervure_p, 3.6 mm, down: true)
+
+  // Toutes les vis se posent de l'extérieur, têtes noyées
+  vis_carte = hole(dehors, at: trous, d: 3.4 mm, countersink_d: 6.6 mm)
+  vis_fix = hole(dehors, at: base.fix, d: 3.4 mm, countersink_d: 6.6 mm)
+
+  let fond = cadre + jeu + dalle_ep + pcb
+  frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plaque.side(p.edge[3]), at: [0, 0])
+  frame dos_carte = place(origin: [c[0], base.avant + fond * sin(a) + milieu * cos(a), base.levre - fond * cos(a) + milieu * sin(a)], z: [0, -sin(a), cos(a)], x: [1, 0, 0])
+  frame tetes_carte = axis(vis_carte, at: plaque.side(p.edge[3]))
+  frame tetes_fix = axis(vis_fix, at: plaque.side(p.edge[3]))
+}

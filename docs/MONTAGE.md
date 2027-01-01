@@ -6,9 +6,11 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 
 - À faire avant d'imprimer et d'acheter les vis M4 et M5.
 - Barre : longueur, entraxes des trous, filetage de chaque bout.
-- PN532, écran, ESP32, HX711 : largeur et longueur.
+- Carte écran : largeur, hauteur, entraxes des 4 trous, épaisseur de la dalle, place de l'image.
+- PN532 et HX711 : largeur et longueur.
+- Prise USB-C : diamètre du filetage et longueur du corps.
 - Bobines : largeur entre les flasques et diamètre.
-- Si une cote diffère du modèle, corrigez-la d'abord dans le modèle.
+- Si une cote diffère, corrigez-la d'abord dans le modèle.
 
 ## 2. Imprimer les pièces
 
@@ -20,7 +22,7 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 - Le fer brûle et la soudure fume : aérez, et posez le fer sur son support.
 - PN532 : broches du côté des composants.
 - HX711 : broches du côté de la puce, sur GND, DT, SCK, VCC.
-- Écran et ESP32 : rien à faire si leurs broches sont déjà soudées.
+- La carte écran n'a rien à souder.
 
 ## 4. Régler le lecteur NFC en I2C
 
@@ -28,42 +30,42 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 - Vérifiez avec le tableau imprimé sur la carte.
 - Faites-le maintenant : après montage ils sont cachés.
 
-## 5. Préparer les fils partagés
+## 5. Préparer les deux câbles
 
-- L'ESP32 n'a qu'une broche 3V3 pour trois modules.
-- Coupez des fils Dupont en deux et dénudez les bouts coupés.
-- Soudez ensemble, chacun sous gaine thermo :
-- 3V3 : 4 fils. GND : 4 fils.
-- SDA : 3 fils. SCL : 3 fils.
-- Gardez 2 fils entiers pour DT et SCK.
+- Prises de 1,25 mm au dos de la carte écran, Dupont femelle à l'autre bout.
+- Câble I2C : 3.3V, IO32, IO25, GND. Câble SPI : seuls IO19 et IO21 servent.
+- Soudez un deuxième fil Dupont sur le 3.3V et un autre sur le GND du câble I2C : ils iront au HX711.
+- Gaine thermo sur chaque soudure. Isolez les bouts d'IO23 et IO18.
+- Les couleurs varient : suivez les noms imprimés sur la carte.
 
-## 6. Glisser les 8 écrous dans la base
+## 6. Charger le programme
 
-- Un écrou M3 par fente : 4 dans les grosses colonnes, 4 dans les coins.
+- Sur la table, avant le montage : câble USB de l'ordinateur dans la prise de la carte écran.
+- Chargez le programme et vérifiez que l'écran s'allume et réagit au doigt.
+- Ensuite, débranchez.
+
+## 7. Glisser les 12 écrous dans la base
+
+- Un écrou M3 par fente : 4 dans les grosses colonnes, 4 dans les coins, 4 dans les colonnes penchées de l'avant.
 - Poussez-les au fond, puis vérifiez au jour qu'ils sont en face du trou.
 
-## 7. Monter les 4 vis de butée
+## 8. Monter les 4 vis de butée
 
 - Vis M3 x 35 par-dessous, dans les grosses colonnes.
 - Elles frottent dans le plastique : c'est voulu, pour garder le réglage.
 - Arrêtez quand la pointe affleure le haut de la colonne. Le réglage vient à la fin.
 
-## 8. Plaquer l'écran derrière la fenêtre
+## 9. Poser l'écran dans le panneau
 
-- Retirez le film de l'écran et branchez ses 4 fils.
-- Vitre contre la fenêtre, broches vers le haut.
-- Glissez 2 écrous dans la barrette, posez-la au dos de la carte.
+- Panneau à l'envers sur un chiffon. Retirez le film de l'écran.
+- Dalle dans le creux, prise USB-C à droite quand on regarde de face.
+- La dalle ne doit pas forcer : elle reste juste sous le cadre.
 
-## 9. Visser l'écran depuis la façade
+## 10. Visser l'écran
 
-- Deux vis M3 x 12, sans forcer : la vitre est fragile.
-- Centrez l'image dans la fenêtre avant de serrer.
-
-## 10. Fixer l'ESP32
-
-- Broches vers le haut, prise USB vers le trou du dos.
-- Penchez la carte, engagez l'USB sous le petit coin, puis baissez l'autre bout.
-- 2 écrous dans la barrette, puis 2 vis M3 x 20 par-dessous.
+- 4 vis M3 x 12 par l'extérieur, 4 écrous au dos de la carte.
+- Tenez l'écrou, serrez doucement : trop serré, le tactile réagit tout seul.
+- Ne touchez pas les composants avec l'écrou.
 
 ## 11. Souder la cellule sur le HX711
 
@@ -85,61 +87,78 @@ Débranche toujours l'USB avant de toucher aux fils. Les longueurs de vis suiven
 - 2 écrous dans la barrette, barrette sur la carte.
 - 2 vis M3 x 16 par-dessous.
 
-## 14. Brancher l'écran et le HX711
+## 14. Monter la prise USB-C au dos
 
-- USB débranché. Fiez-vous aux noms imprimés sur les cartes, leur ordre varie.
-- Écran : VCC sur 3V3, GND sur GND, SDA sur D21, SCL sur D22.
-- HX711 : VCC sur 3V3, GND sur GND, DT sur D32, SCK sur D33.
-- Jamais VIN (5 V). Tenez les fils loin de la barre.
+- Passez le câble puis le corps par le trou, de l'extérieur.
+- Enfilez l'écrou par le câble et serrez-le à la main contre la paroi.
+- Gardez la fente de la prise à l'horizontale.
 
-## 15. Fixer le lecteur sous le couvercle
+## 15. Brancher le HX711
+
+- USB débranché. Panneau couché devant la base.
+- Fiez-vous aux noms imprimés, l'ordre des broches varie.
+- VCC sur 3.3V, GND sur GND, DT sur IO19, SCK sur IO21.
+- Jamais le 5V de la prise UART. Tenez les fils loin de la barre.
+
+## 16. Brancher l'alimentation
+
+- Fiche mâle de la prise arrière dans la prise USB-C de la carte écran.
+- Faites passer le câble le long du côté droit, avec un attache-câble, sans toucher la barre ni le bras.
+- N'utilisez pas la prise BAT : elle est réservée à une batterie.
+
+## 17. Fixer le lecteur sous le couvercle
 
 - Couvercle à l'envers. Composants vers vous, face antenne contre le couvercle.
 - 2 écrous dans la barrette, barrette sur la carte.
 - 2 vis M3 x 12 par le dessus du couvercle.
 
-## 16. Brancher le lecteur et tout essayer
+## 18. Brancher le lecteur et tout essayer
 
-- USB débranché : VCC sur 3V3, GND sur GND, SDA sur D21, SCL sur D22.
-- Puis branchez l'USB et chargez le programme.
+- USB débranché : VCC sur 3.3V, GND sur GND, SDA sur IO32, SCL sur IO25.
+- Puis alimentez par la prise arrière.
 - Vérifiez avant de fermer : écran allumé, badge bleu lu, poids qui bouge si vous appuyez sur la barre.
-- Débranchez l'USB.
+- Débranchez.
 
-## 17. Fermer la base
+## 19. Fermer le panneau de l'écran
+
+- Rangez les fils sous l'écran, sans les pincer sur les bords.
+- 4 vis M3 x 12, sans forcer.
+
+## 20. Fermer la base
 
 - Rangez les fils sur les côtés : aucun sous la barre ni dans l'ouverture du couvercle.
 - Lecteur vers l'avant.
 - 4 vis M3 x 12 dans les coins.
 
-## 18. Visser le bras sous le plateau
+## 21. Visser le bras sous le plateau
 
 - Un écrou M3 dans le logement hexagonal du bras.
 - Le côté creusé du bras regarde vers le bas, l'écrou vers l'avant (repère NFC).
 - 1 vis M3 x 16 par le dessus du plateau. Alignez les deux trous arrière avant de serrer.
 
-## 19. Monter le plateau sur la barre
+## 22. Monter le plateau sur la barre
 
 - Le bras descend dans l'ouverture et ne touche que le bout arrière de la barre.
 - 2 rondelles larges et 2 vis M4 x 25.
 - Tenez le plateau en serrant, pour ne pas tordre la barre.
 - Vérifiez qu'une feuille passe entre le bras et l'avant de la barre.
 
-## 20. Régler les 4 butées
+## 23. Régler les 4 butées
 
 - Elles sont là pour protéger la cellule si on appuie fort.
 - Par-dessous, montez chaque vis jusqu'à toucher le plateau, puis redescendez de 1 tour.
 - Posez une bobine pleine : une feuille de papier doit encore glisser au-dessus de chaque vis.
 - Sinon, redescendez un peu.
 
-## 21. Étalonner la balance
+## 24. Étalonner la balance
 
-- Plateau vide : faites le zéro.
+- Dans les réglages de l'écran ou du site, plateau vide : faites le zéro.
 - Posez un objet de 1 kg environ, pesé sur une balance de cuisine, et entrez son poids.
 - Déplacez-le au bord : l'écart doit rester de quelques grammes.
 
-## 22. Coller une étiquette par bobine
+## 25. Coller une étiquette par bobine
 
 - Autocollant NTAG215 sur le flanc, centre à 58 mm de l'axe de la bobine.
-- Pour l'identifier : à plat, étiquette en bas sur le repère NFC.
+- Pour l'identifier : à plat, étiquette en bas sur le repère NFC, ou choisis-la sur l'écran.
 - Pour la laisser debout ensuite : un flasque dans chaque fente.
 - Notez aussi le poids d'une bobine vide de chaque marque.

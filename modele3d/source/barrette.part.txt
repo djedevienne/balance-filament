@@ -1,9 +1,9 @@
 partdown 3
 part "Barrette" {
-  material "PETG"
-  color "#80868c"
+  material "PLA"
+  color "#e9e2d0"
   made by print(walls: 4, infill: 40)
-  or made by print(walls: 4, infill: 40), material "PLA"
+  or made by print(walls: 4, infill: 40), material "PETG"
   or made by print(process: "SLS"), material "PA12"
 
   param carte = 28.5 mm in 15..46 mm "Largeur de la carte"

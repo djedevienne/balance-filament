@@ -7,34 +7,31 @@ part "Base" {
   or made by print(process: "SLS"), material "PA12"
   use capteur = part("capteur.part")
 
-  param larg = 200 mm in 190..230 mm "Largeur"
+  param larg = 210 mm in 190..230 mm "Largeur"
   param haut = 42 mm in 40..55 mm "Hauteur"
   param paroi = 3 mm in 2.4..4 mm "Épaisseur des parois"
   param z_barre = 20 mm in 18..24 mm "Hauteur sous la barre"
-  // rough: carte ESP32 30 broches, à mesurer à la réception
-  param esp_long = 52 mm in 48..58 mm "Longueur de l'ESP32"
-  param esp_larg = 28.5 mm in 25..31 mm "Largeur de l'ESP32"
   // rough: module HX711 de 20 x 33 mm d'après l'annonce
   param hx_larg = 20 mm in 15..25 mm "Largeur du HX711"
-  // rough: écran 1,3 pouce courant, à mesurer à la réception
-  param oled_larg = 35.4 mm in 33..38 mm "Largeur de la carte écran"
-  param oled_vue_larg = 31 mm in 28..34 mm "Largeur de la fenêtre"
-  param oled_vue_haut = 17 mm in 14..22 mm "Hauteur de la fenêtre"
-  param oled_decal = 0 mm in -5..5 mm "Décalage de la fenêtre"
+  param pente = 25 deg in 22..30 deg "Inclinaison de l'écran"
+  param avance = 149 mm in 149..156 mm "Avancée de la façade"
+  // rough: l'écrou annoncé fait 22 mm à l'intérieur, le filetage est à mesurer
+  param prise_d = 22.5 mm in 18..25 mm "Diamètre du trou de la prise USB-C"
   param butee = 58 mm in 55..60 mm "Position des butées"
 
-  let avant = -118 mm
+  let avant = -avance
   let arriere = 92 mm
-  let levre = 14 mm
+  let arete = -87.2 mm
   let pcb = 1.6 mm
-  let esp_z = 11 mm
   let hx_z = 7 mm
-  let esp_y = arriere - paroi - esp_long
-  let r2 = sqrt(2)
+  // Le panneau de l'écran, épais de 3 mm, prolonge la pente au-dessus de ces parois
+  let panneau = 3 mm
+  let ec = panneau / cos(pente)
+  let levre = haut - (arete - avant) * tan(pente)
 
-  // Le profil avec sa façade inclinée à 45 degrés
+  // Le profil, avec la pente qui reçoit le panneau de l'écran
   sketch profil on yz {
-    contour = polygon([[avant, 0], [arriere, 0], [arriere, haut], [avant + haut - levre, haut], [avant, levre]], corner: [0, 0, 0, 5 mm, 8 mm])
+    contour = polygon([[avant, 0], [arriere, 0], [arriere, haut], [arete, haut], [arete, haut - ec], [avant, levre - ec]])
   }
   bloc = extrude(profil, larg, both: true)
   // Les coins arrondis vus de dessus
@@ -42,8 +39,8 @@ part "Base" {
   coins = cut(coins_p, outside: true)
   // Le dessous évasé évite que la première couche déborde
   pied = chamfer(edges(bloc.bottom), 0.8 mm)
-  // Le boîtier est creux et ouvert dessus
-  creux = shell(open: bloc.top, wall: paroi)
+  // Le boîtier est creux, ouvert dessus et sur la pente
+  creux = shell(open: bloc.top + bloc.side(contour.edge[3]) + bloc.side(contour.edge[4]), wall: paroi)
 
   // La tour porte le bout fixe de la barre
   sketch tour_plan on xy(paroi - 0.5 mm) { tour = rect(26 mm, 30 mm, center: [0, -30 mm], corner: 3 mm) }
@@ -89,55 +86,31 @@ part "Base" {
   sketch hx_haut_p on xy(hx_z) { m = rect(hx_larg + 18 mm, 12 mm, center: hx_c) - rect(hx_larg + 0.4 mm, 20 mm, center: hx_c) }
   hx_haut = extrude(hx_haut_p, pcb - 0.2 mm)
 
-  // Les appuis de l'ESP32, posé broches vers le haut, avec une butée au bout
-  let esp_b = esp_y + 1 mm
-  sketch esp_bas_p on xy(paroi - 0.5 mm) {
-    m = rect(esp_larg + 18 mm, 12 mm, center: [0, esp_b - 1 mm], corner: 1 mm) - rect(esp_larg - 7 mm, 20 mm, center: [0, esp_b + 7 mm])
-    coins = rect(4 mm, 5 mm, center: [esp_larg / 2 - 2 mm, arriere - paroi - 2 mm]) + rect(4 mm, 5 mm, center: [-esp_larg / 2 + 2 mm, arriere - paroi - 2 mm])
-    flancs = rect(3 mm, 9 mm, center: [esp_larg / 2 + 1.7 mm, arriere - paroi - 4 mm]) + rect(3 mm, 9 mm, center: [-esp_larg / 2 - 1.7 mm, arriere - paroi - 4 mm])
+  // Les colonnes du panneau, perpendiculaires à la pente, gardent un écrou chacune
+  frame pente_int = place(origin: [0, avant + panneau * sin(pente), levre - panneau * cos(pente)], z: [0, -sin(pente), cos(pente)], x: [1, 0, 0])
+  let fix_x = larg / 2 - 20 mm
+  let fix = [[-fix_x, 7.5 mm], [fix_x, 7.5 mm], [-fix_x, 48 mm], [fix_x, 48 mm]]
+  sketch pan_bas_p on pente_int { c = repeat(circle(d: 12 mm), at: [fix[0], fix[1]]) }
+  pan_bas = extrude(pan_bas_p, 16 mm, down: true)
+  sketch pan_haut_p on pente_int { c = repeat(circle(d: 12 mm), at: [fix[2], fix[3]]) }
+  pan_haut = extrude(pan_haut_p, 35 mm, down: true)
+  pan_pied = cut(below: xy(0))
+  sketch pan_trous_p on pente_int { t = repeat(circle(d: 3.4 mm), at: fix) }
+  pan_trous = cut(pan_trous_p, depth: 10 mm)
+  sketch pan_ecrous_p on place(origin: [0, avant + 7.5 mm * sin(pente), levre - 7.5 mm * cos(pente)], z: [0, -sin(pente), cos(pente)], x: [1, 0, 0]) {
+    g = repeat(rect(11.4 mm, 5.7 mm, center: [2.2 mm, 0]), at: [fix[0], fix[2]])
+    d = repeat(rect(11.4 mm, 5.7 mm, center: [-2.2 mm, 0]), at: [fix[1], fix[3]])
   }
-  esp_bas = extrude(esp_bas_p, esp_z - paroi + 0.5 mm)
-  sketch esp_haut_p on xy(esp_z) {
-    m = rect(esp_larg + 18 mm, 12 mm, center: [0, esp_b - 1 mm], corner: 1 mm) - rect(esp_larg + 0.4 mm, 20 mm, center: [0, esp_y + 9.8 mm])
-    flancs = rect(3 mm, 9 mm, center: [esp_larg / 2 + 1.7 mm, arriere - paroi - 4 mm]) + rect(3 mm, 9 mm, center: [-esp_larg / 2 - 1.7 mm, arriere - paroi - 4 mm])
-  }
-  esp_haut = extrude(esp_haut_p, pcb - 0.2 mm)
-  // Le coin incliné du dos empêche la carte de se soulever côté USB
-  sketch esp_coin_p on yz {
-    coin = polygon([[arriere - paroi + 0.5 mm, esp_z + pcb + 0.2 mm], [arriere - paroi, esp_z + pcb + 0.2 mm], [arriere - paroi - 4 mm, esp_z + pcb + 4.2 mm], [arriere - paroi - 4 mm, esp_z + pcb + 6 mm], [arriere - paroi + 0.5 mm, esp_z + pcb + 6 mm]])
-  }
-  esp_coin = extrude(esp_coin_p, 20 mm, both: true)
-  // La prise USB-C, avec un logement pour le corps de la fiche
-  sketch usb_plan on bloc.back { u = slot(from: [-3.2 mm, esp_z - 1.7 mm], to: [3.2 mm, esp_z - 1.7 mm], width: 4 mm) }
-  usb = cut(usb_plan, depth: paroi + 1 mm)
-  sketch usb_fiche_plan on bloc.back { u = slot(from: [-3.5 mm, esp_z - 1.7 mm], to: [3.5 mm, esp_z - 1.7 mm], width: 9 mm) }
-  usb_fiche = cut(usb_fiche_plan, depth: paroi - 1.2 mm)
+  pan_ecrous = cut(pan_ecrous_p, depth: 2.8 mm)
 
-  // La façade : la carte écran se loge derrière la fenêtre
-  // rough: épaisseur de la vitre, qui s'appuie contre la paroi
-  let vitre = 1.5 mm
-  let ecran_z = (haut + levre) / 2
-  let ecran_y = avant + (haut - levre) / 2
-  frame facade = place(origin: [0, ecran_y, ecran_z], z: [0, -1, 1], x: [1, 0, 0])
-  frame dedans = place(origin: [0, ecran_y + paroi / r2, ecran_z - paroi / r2], z: [0, 1, -1], x: [1, 0, 0])
-  sketch oled_haut_p on dedans { m = rect(oled_larg + 18 mm, 12 mm) - rect(oled_larg + 0.4 mm, 20 mm) }
-  oled_haut = extrude(oled_haut_p, vitre + pcb)
-  // Les rampes sous les appuis s'impriment sans support
-  let rampe = formula(t, n, is: [ecran_y + (paroi + t + n) / r2, ecran_z + (t - n - paroi) / r2])
-  sketch rampe_p on yz { r = polygon([rampe(-5 mm, -0.5 mm), rampe(-5 mm, vitre + pcb), rampe(-6 mm, vitre + pcb), rampe(-18 mm, 0), rampe(-18 mm, -0.5 mm)]) }
-  rampe_d = extrude(rampe_p, 8.8 mm, from: oled_larg / 2 + 0.2 mm)
-  rampe_g = mirror(rampe_d, across: yz)
-  sketch fenetre_plan on facade { f = rect(oled_vue_larg, oled_vue_haut, center: [0, oled_decal], corner: 2 mm) }
-  fenetre = cut(fenetre_plan, depth: paroi + 1 mm)
-  // Le biseau dégage la vue de côté
-  sketch biseau_a on facade { f = rect(oled_vue_larg + 5 mm, oled_vue_haut + 5 mm, center: [0, oled_decal], corner: 4 mm) }
-  sketch biseau_b on place(origin: [0, ecran_y + 2 mm / r2, ecran_z - 2 mm / r2], z: [0, -1, 1], x: [1, 0, 0]) { f = rect(oled_vue_larg + 0.4 mm, oled_vue_haut + 0.4 mm, center: [0, oled_decal], corner: 2 mm) }
-  biseau = cut(loft: [biseau_a, biseau_b])
+  // La prise USB-C ronde traverse le dos, à côté de la barre et du bras
+  let prise_x = 30 mm
+  let prise_z = 21 mm
+  sketch prise_p on bloc.back { r = circle(d: prise_d, center: [-prise_x, prise_z]) }
+  prise = cut(prise_p, depth: paroi + 1 mm)
 
   // Les vis des barrettes : têtes fraisées dehors, écrous dedans
   vis_hx = hole(bloc.bottom, at: [[hx_c[0] - hx_larg / 2 - 5 mm, 0], [hx_c[0] + hx_larg / 2 + 5 mm, 0]], d: 3.4 mm, countersink_d: 6.6 mm)
-  vis_esp = hole(bloc.bottom, at: [[-esp_larg / 2 - 5 mm, -esp_b + 1 mm], [esp_larg / 2 + 5 mm, -esp_b + 1 mm]], d: 3.4 mm, countersink_d: 6.6 mm)
-  vis_oled = hole(bloc.side(contour.edge[3]), at: [[-oled_larg / 2 - 5 mm, ecran_y, ecran_z], [oled_larg / 2 + 5 mm, ecran_y, ecran_z]], d: 3.4 mm, countersink_d: 6.6 mm, depth: 12 mm)
 
   frame pose = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(bloc.bottom, at: [0, 0])
@@ -146,14 +119,7 @@ part "Base" {
   frame butees_f = spin(place(origin: [butee, butee, 0], z: [0, 0, 1], x: [0, 1, 0]), count: 4, about: z)
   frame vis_tour_f = axis(vis_tour, at: vis_tour.counterbore_floor)
   frame tetes_hx = axis(vis_hx, at: bloc.bottom)
-  frame tetes_esp = axis(vis_esp, at: bloc.bottom)
-  frame tetes_ecran = axis(vis_oled, at: bloc.side(contour.edge[3]))
-  // La carte écran : son dos est à 3,4 mm de la paroi intérieure, vitre vers la fenêtre
-  let recul = paroi + vitre + pcb
-  frame dos_ecran = place(origin: [0, ecran_y + recul / r2, ecran_z - recul / r2], z: [0, -1, 1], x: [1, 0, 0])
-  frame pose_bar_ecran = place(origin: [0, ecran_y + recul / r2, ecran_z - recul / r2], z: [0, 1, -1], x: [1, 0, 0])
   frame pose_hx = place(origin: [hx_c[0], 0, hx_z], z: [0, 0, 1], x: [1, 0, 0])
   frame pose_bar_hx = place(origin: [hx_c[0], 0, hx_z + pcb], z: [0, 0, 1], x: [1, 0, 0])
-  frame pose_esp = place(origin: [0, arriere - paroi, esp_z], z: [0, 0, 1], x: [1, 0, 0])
-  frame pose_bar_esp = place(origin: [0, esp_y, esp_z + pcb], z: [0, 0, 1], x: [1, 0, 0])
+  frame pose_prise = place(origin: [prise_x, arriere, prise_z], z: [0, 1, 0], x: [-1, 0, 0])
 }
